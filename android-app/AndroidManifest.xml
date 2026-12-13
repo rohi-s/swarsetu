@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Violin Sheet for Android: a thin WebView shell around the app served by the
+<!-- Swarsetu for Android: a thin WebView shell around the app served by the
      home hub over Tailscale. It uses the phone's own DNS, so the private ts.net
      address works whatever Chrome's Secure DNS is set to. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"

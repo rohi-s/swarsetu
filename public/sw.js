@@ -1,4 +1,4 @@
-// Offline cache for Violin Sheet + the Capture companion (registered only in
+// Offline cache for Swarsetu + the Capture companion (registered only in
 // production builds). Pages: network-first, falling back to the cached copy of
 // that same page — so both installed apps open offline. Same-origin assets &
 // Google Fonts: stale-while-revalidate. The sync API (/api/) is never cached.

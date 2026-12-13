@@ -1,4 +1,4 @@
-// Renders every Violin Sheet page server-side to catch runtime render errors.
+// Renders every Swarsetu page server-side to catch runtime render errors.
 import React from "react";
 import { renderToString } from "react-dom/server";
 import SheetApp, { preloadAllPages } from "../src/sheet/SheetApp.jsx";

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Build the Violin Sheet Android shell with plain SDK tools (no Gradle, offline):
-# aapt2 → javac → d8 → zipalign → apksigner (debug key). Output: build/violin-sheet.apk
-# Install: adb install -r android-app/build/violin-sheet.apk
+# Build the Swarsetu Android shell with plain SDK tools (no Gradle, offline):
+# aapt2 → javac → d8 → zipalign → apksigner (debug key). Output: build/swarsetu.apk
+# Install: adb install -r android-app/build/swarsetu.apk
 set -euo pipefail
 SDK="${ANDROID_HOME:-$HOME/android-sdk}"
 BT="$SDK/build-tools/34.0.0"
@@ -26,5 +26,5 @@ javac --release 11 -nowarn -Xlint:-options -cp "$JAR" -d build/classes $(find sr
 (cd build/dex && zip -q -j ../app.unaligned.apk classes.dex)
 "$BT/zipalign" -f -p 4 build/app.unaligned.apk build/app.aligned.apk
 "$BT/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android \
-  --ks-key-alias androiddebugkey --out build/violin-sheet.apk build/app.aligned.apk
-echo "Built android-app/build/violin-sheet.apk (version $VERSION_CODE)"
+  --ks-key-alias androiddebugkey --out build/swarsetu.apk build/app.aligned.apk
+echo "Built android-app/build/swarsetu.apk (version $VERSION_CODE)"

@@ -48,7 +48,7 @@ export function SyncPanel({ phone = false }) {
         <div className="small muted" style={{ lineHeight: 1.6 }}>
           Progress (ticks, BPMs, practice time, notes, settings), takes and photos sync between all your devices through the hub{info?.name ? <> on <b>{info.name}</b></> : h.hubName ? <> on <b>{h.hubName}</b></> : ""}.
           <br />• <b>Any computer at home:</b> open <code>http://orbit-hub.local:5173</code> in a browser{(info?.key || cfg.key) ? <> and pair it once with <code>http://orbit-hub.local:5173/#pair={info?.key || cfg.key}</code></> : " and pair it once"}.
-          <br />• <b>Phone:</b> the Violin Sheet app (Tailscale on), or the hub's Tailscale address <code>{typeof location !== "undefined" && location.protocol === "https:" ? location.origin : "https://<hub>.<tailnet>.ts.net"}</code>.
+          <br />• <b>Phone:</b> the Swarsetu app (Tailscale on), or the hub's Tailscale address <code>{typeof location !== "undefined" && location.protocol === "https:" ? location.origin : "https://<hub>.<tailnet>.ts.net"}</code>.
         </div>
       )}
       <DeviceStorage />

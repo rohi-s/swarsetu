@@ -48,7 +48,7 @@ const server = http.createServer((req, res) => {
 
 server.listen(PORT, HOST, () => {
   const lan = HOST === "127.0.0.1" ? [] : lanUrls(PORT);
-  console.log(`\nViolin Sheet hub — media folder: ${hub.dir}`);
+  console.log(`\nSwarsetu hub — media folder: ${hub.dir}`);
   console.log(`  Laptop:          http://localhost:${PORT}`);
   console.log(`  Phone over USB:  adb reverse tcp:${PORT} tcp:${PORT}  →  http://localhost:${PORT}/capture.html`);
   for (const u of lan) console.log(`  Phone on Wi-Fi:  ${u}/capture.html   (pairing key: ${hub.key})`);

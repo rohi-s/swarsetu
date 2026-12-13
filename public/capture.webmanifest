@@ -1,8 +1,8 @@
 {
   "id": "/capture.html",
-  "name": "Violin Capture",
+  "name": "Swarsetu Capture",
   "short_name": "Capture",
-  "description": "Record practice takes and progress photos; they sync to your Violin Sheet timeline.",
+  "description": "Record practice takes and progress photos; they sync to your Swarsetu timeline.",
   "start_url": "/capture.html",
   "scope": "/capture.html",
   "display": "standalone",
@@ -30,7 +30,7 @@
   ],
   "shortcuts": [
     {
-      "name": "Open Violin Sheet",
+      "name": "Open Swarsetu",
       "url": "/",
       "icons": [
         {

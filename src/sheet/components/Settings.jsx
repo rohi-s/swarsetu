@@ -19,7 +19,7 @@ export function SettingsSheet({ open, onClose }) {
     const blob = new Blob([exportProgress()], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `violin-sheet-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `swarsetu-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
     toast("Backup downloaded");
@@ -91,7 +91,7 @@ export function SettingsSheet({ open, onClose }) {
         }}>
           <Icon name="trash" size={15} /> {confirmReset ? "Tap again — clears ticks, BPMs and notes on every synced device" : "Reset progress"}
         </button>
-        <div className="small muted" style={{ textAlign: "center" }}>Violin Sheet · works offline once installed · your progress, recordings and photos stay on your own devices and home server — nothing goes to the internet</div>
+        <div className="small muted" style={{ textAlign: "center" }}>Swarsetu · works offline once installed · your progress, recordings and photos stay on your own devices and home server — nothing goes to the internet</div>
       </div>
     </Sheet>
   );

@@ -37,7 +37,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Hosts the Violin Sheet web app (served by the home hub) in a WebView and
+ * Hosts the Swarsetu web app (served by the home hub) in a WebView and
  * supplies what a bare WebView lacks: mic permission, camera/gallery pickers,
  * saving downloads, printing, clipboard, back navigation, external links.
  */
@@ -102,7 +102,7 @@ public class MainActivity extends Activity {
     // Small shims so the web app's normal calls work inside the WebView.
     private static final String SHIMS =
         "(function(){if(window.__violinShims)return;window.__violinShims=1;" +
-        "window.print=function(){ViolinApp.print(document.title||'Violin Sheet')};" +
+        "window.print=function(){ViolinApp.print(document.title||'Swarsetu')};" +
         "try{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:function(t){ViolinApp.copy(String(t));return Promise.resolve();}}});}catch(e){}" +
         // Screen wake lock → FLAG_KEEP_SCREEN_ON (a WebView has no wake lock of its own).
         "try{Object.defineProperty(navigator,'wakeLock',{configurable:true,value:{request:function(){ViolinApp.keepAwake(true);" +
@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
             String html = "<html><head><meta name='viewport' content='width=device-width,initial-scale=1'>" +
                 "<style>body{background:#0b1020;color:#eef1fb;font-family:sans-serif;padding:32px 24px;line-height:1.5}" +
                 "h2{font-family:serif}button{margin-top:18px;padding:12px 22px;border:0;border-radius:12px;background:#f5a524;color:#1a1203;font-weight:700;font-size:16px}</style></head>" +
-                "<body><h2>&#127931; Can't reach your Violin Sheet hub</h2>" +
+                "<body><h2>&#127931; Can't reach your Swarsetu hub</h2>" +
                 "<p>Make sure the <b>Tailscale</b> app is connected, then try again.</p>" +
                 "<p style='opacity:.6;font-size:13px'>" + err.getDescription() + "</p>" +
                 "<button onclick='ViolinApp.reload()'>Try again</button></body></html>";
@@ -187,7 +187,7 @@ public class MainActivity extends Activity {
                 // Keep only the camera that matches the picker, so the result URI is unambiguous.
                 Intent pick = params.createIntent();
                 if (params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-                intent = Intent.createChooser(pick, "Add to Violin Sheet");
+                intent = Intent.createChooser(pick, "Add to Swarsetu");
                 if (cams.size() == 1) intent.putExtra(Intent.EXTRA_INITIAL_INTENTS, cams.toArray(new Intent[0]));
                 else a.cameraUri = null;
             }
@@ -259,7 +259,7 @@ public class MainActivity extends Activity {
         public void print(final String title) {
             a.runOnUiThread(() -> {
                 PrintManager pm = (PrintManager) a.getSystemService(PRINT_SERVICE);
-                String job = title == null || title.isEmpty() ? "Violin Sheet" : title;
+                String job = title == null || title.isEmpty() ? "Swarsetu" : title;
                 pm.print(job, a.web.createPrintDocumentAdapter(job),
                     new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build());
             });
@@ -277,7 +277,7 @@ public class MainActivity extends Activity {
         public void copy(String text) {
             a.runOnUiThread(() -> {
                 ClipboardManager cm = (ClipboardManager) a.getSystemService(CLIPBOARD_SERVICE);
-                cm.setPrimaryClip(ClipData.newPlainText("Violin Sheet", text));
+                cm.setPrimaryClip(ClipData.newPlainText("Swarsetu", text));
             });
         }
 
@@ -288,11 +288,11 @@ public class MainActivity extends Activity {
                 ContentValues v = new ContentValues();
                 v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
                 v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
-                v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Violin Sheet");
+                v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Swarsetu");
                 Uri uri = a.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
                 if (uri == null) throw new IllegalStateException("no download location");
                 try (OutputStream out = a.getContentResolver().openOutputStream(uri)) { out.write(bytes); }
-                a.runOnUiThread(() -> Toast.makeText(a, "Saved to Downloads/Violin Sheet/" + name, Toast.LENGTH_LONG).show());
+                a.runOnUiThread(() -> Toast.makeText(a, "Saved to Downloads/Swarsetu/" + name, Toast.LENGTH_LONG).show());
             } catch (Exception e) {
                 a.runOnUiThread(() -> Toast.makeText(a, "Couldn't save: " + e.getMessage(), Toast.LENGTH_LONG).show());
             }

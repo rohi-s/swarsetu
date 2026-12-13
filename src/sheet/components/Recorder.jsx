@@ -126,7 +126,7 @@ export function RecorderSheet() {
         {!canRecord ? (
           <div className="callout tip small" style={{ textAlign: "left" }}>
             Recording isn't available at this address — browsers only allow the microphone on secure (https) pages.
-            Record on your phone in the Violin Sheet app; it lands here once synced. You can still add a photo, video or audio file below.
+            Record on your phone in the Swarsetu app; it lands here once synced. You can still add a photo, video or audio file below.
           </div>
         ) : phase !== "rec" ? (
           <button className="rec-big" onClick={start} disabled={phase === "saving"} aria-label="start recording">

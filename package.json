@@ -1,12 +1,12 @@
 {
-  "name": "violin-sheet",
+  "name": "swarsetu",
   "private": true,
   "version": "0.1.0",
   "description": "Violin practice companion for Hindustani + Western music: sargam & staff notation, lessons, exercises, trainers, recordings, home sync hub.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/rohi-s/violin-sheet.git"
+    "url": "https://github.com/rohi-s/swarsetu.git"
   },
   "type": "module",
   "scripts": {
@@ -20,7 +20,7 @@
     "hub": "vite build && node server/serve.mjs",
     "hub:serve": "node server/serve.mjs",
     "deploy:hub": "bash scripts/deploy-hub.sh",
-    "android": "bash android-app/build.sh && adb install -r android-app/build/violin-sheet.apk"
+    "android": "bash android-app/build.sh && adb install -r android-app/build/swarsetu.apk"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",

@@ -100,7 +100,7 @@ export function sheetFile(song) {
 /** Validate an imported sheet file; returns { song, versions } or throws. */
 export function readSheetFile(json) {
   const f = typeof json === "string" ? JSON.parse(json) : json;
-  if (!f || f.app !== "violin-sheet" || f.kind !== "sheet" || !f.song?.title) throw new Error("Not a Violin Sheet sheet file");
+  if (!f || f.app !== "violin-sheet" || f.kind !== "sheet" || !f.song?.title) throw new Error("Not a Swarsetu sheet file");
   const versions = (f.versions || []).filter((v) => Array.isArray(v.sections) && v.sections.every((sec) => Array.isArray(sec.lines)));
   if (!versions.length) throw new Error("The file has no notation");
   return { song: f.song, versions };

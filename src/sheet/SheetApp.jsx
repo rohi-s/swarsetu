@@ -258,7 +258,7 @@ const BOOT_FIRST = firstVisit(bootRoute);
 
 function syncTitle() {
   const h = document.querySelector(".shell > main h1")?.textContent?.trim();
-  document.title = h ? `${h} · Violin Sheet` : "Violin Sheet";
+  document.title = h ? `${h} · Swarsetu` : "Swarsetu";
 }
 
 const VT_DIRS = ["vt-forward", "vt-back", "vt-tab", "vt-fade"];
@@ -609,7 +609,7 @@ export default function SheetApp() {
         <header className="topbar">
           <div className="brand" onClick={() => goTab("today")} style={{ cursor: "pointer" }}>
             <div className="brand-mark">🎻</div>
-            <div className="brand-name">Violin Sheet</div>
+            <div className="brand-name">Swarsetu</div>
           </div>
           <button className="top-search" onClick={() => setSearch(true)} onPointerEnter={warmSearch} onFocus={warmSearch} aria-label="search" title="Search (/)">
             <Icon name="search" size={16} />
@@ -651,9 +651,9 @@ export default function SheetApp() {
       </button>
 
       <nav className="nav" aria-label="Sections">
-        <div className="nav-brand" onClick={() => goTab("today")} title="Violin Sheet">
+        <div className="nav-brand" onClick={() => goTab("today")} title="Swarsetu">
           <div className="brand-mark">🎻</div>
-          <div className="brand-name">Violin Sheet</div>
+          <div className="brand-name">Swarsetu</div>
         </div>
         <div className="nav-inner">
           <div className="nav-pill" style={{ transform: `translateX(${tabIdx * 100}%)` }} />

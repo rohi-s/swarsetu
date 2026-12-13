@@ -120,7 +120,7 @@ function ListenStatus({ L, source }) {
   else if (L.status === "starting") text = source === "phone" ? "Connecting to the hub…" : "Asking for the microphone…";
   else if (L.status === "waiting") {
     tone = "wait";
-    text = <>Waiting for your phone: open <b>Violin Sheet</b> on it and tap <b>Lend the mic</b> on the bar that appears (or Tools → Tuning → Lend this phone's mic).</>;
+    text = <>Waiting for your phone: open <b>Swarsetu</b> on it and tap <b>Lend the mic</b> on the bar that appears (or Tools → Tuning → Lend this phone's mic).</>;
   } else if (L.status === "offline") { tone = "bad"; text = `Can't reach the hub — ${L.error || "is it on?"}`; }
   else if (L.status === "denied") { tone = "bad"; text = "Microphone blocked — allow it for this app, or choose another option."; }
   else if (L.status === "unsupported") { tone = "bad"; text = "This page can't use a mic here — use your phone's mic, or no mic."; }
@@ -560,7 +560,7 @@ export function MicLendPage({ auto = false }) {
       // opened without a tap (straight from the bar after a page load): audio may wait for one
       setNeedsTap(getCtx().state !== "running");
     } catch (e) {
-      setErr(e?.name === "NotAllowedError" ? "Microphone permission was refused — allow it for Violin Sheet in the phone's settings." : e?.message || "Couldn't open the mic");
+      setErr(e?.name === "NotAllowedError" ? "Microphone permission was refused — allow it for Swarsetu in the phone's settings." : e?.message || "Couldn't open the mic");
     }
   };
   const stop = (why) => {
@@ -589,7 +589,7 @@ export function MicLendPage({ auto = false }) {
     <div className="page detail stack">
       <PageHead kicker="Phone mic" title="Lend the mic" sub="Practise from the computer's screen while this phone listens to your violin." onBack={() => go("tools/tuning")} />
       {!canUseDeviceMic() ? (
-        <div className="callout warn small">This page can't use the microphone here. Open it in the Violin Sheet app (or the https address) on your phone.</div>
+        <div className="callout warn small">This page can't use the microphone here. Open it in the Swarsetu app (or the https address) on your phone.</div>
       ) : (
         <div className={`card stack mic-card ${on ? "on" : ""}`} style={{ textAlign: "center" }}>
           <div className="mic-orb"><Icon name="mic" size={40} /></div>

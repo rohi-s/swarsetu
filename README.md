@@ -1,10 +1,12 @@
-# Violin Sheet
+# Swarsetu
+
+*Swarsetu* (स्वरसेतु) means "bridge of notes": a bridge between Hindustani sargam and the Western staff.
 
 **A practice companion for violin that speaks both Hindustani and Western music.** Learn with sargam and taal, read the staff, and build a clean sound, one lesson, exercise and recording at a time.
 
 ![Today: practice ring, streak heatmap, today's routine and the practice dock](docs/screenshots/today.png)
 
-Violin Sheet is a browser app (installable as a PWA, with a thin Android shell) that I built for my own daily riyaz. It turns a practice hour into a plan: what to play today, at what tempo, what to listen for, and how far you've come. All progress, recordings and photos stay on your own devices and sync through a small hub that runs at home. No accounts, no cloud.
+Swarsetu is a browser app (installable as a PWA, with a thin Android shell) that I built for my own daily riyaz. It turns a practice hour into a plan: what to play today, at what tempo, what to listen for, and how far you've come. All progress, recordings and photos stay on your own devices and sync through a small hub that runs at home. No accounts, no cloud.
 
 ## Features
 
@@ -79,7 +81,7 @@ Optional, machine-specific settings live in a `hub.config.json` that is never co
 
 ```
 src/sheet/        the app: components/, lib/ (pure logic), data/ (lessons, exercises, songs, course), styles/
-src/companion/    "Violin Capture": a phone page to record a take or snap a photo and file it under a piece
+src/companion/    "Swarsetu Capture": a phone page to record a take or snap a photo and file it under a piece
 src/audio/        tanpura, tabla theka scheduler, pitch detection
 server/           the sync hub (Node, no dependencies)
 android-app/      WebView shell + Gradle-free build script

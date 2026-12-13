@@ -504,7 +504,7 @@ function BackInfo({ title, lines, name, date }) {
       {lines.filter(Boolean).map((l, i) => <div key={i} className="bi-line">{l}</div>)}
       {name && <div className="bi-line">{name}</div>}
       {date && <div className="bi-line">{date}</div>}
-      <div className="bi-made">Made with Violin Sheet</div>
+      <div className="bi-made">Made with Swarsetu</div>
     </div>
   );
 }

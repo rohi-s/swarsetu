@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Violin Sheet",
-  "short_name": "Violin Sheet",
+  "name": "Swarsetu",
+  "short_name": "Swarsetu",
   "description": "Violin lessons, exercises, songs, sheet-music reading and a practice recording library.",
   "start_url": "/",
   "scope": "/",

@@ -6,7 +6,7 @@ import { hubVitePlugin, loadHubConfig } from "./server/hub.mjs";
 
 const host = process.env.TAURI_DEV_HOST;
 
-// The service worker (public/sw.js) precaches every JS/CSS file the Violin Sheet
+// The service worker (public/sw.js) precaches every JS/CSS file the Swarsetu app
 // and Capture pages can load — their lazily loaded page chunks included — so an
 // installed app opens any page offline after one online visit. The list goes
 // into the built sw.js in place of `const BUILD_ASSETS = [];`; a new list means a
@@ -51,8 +51,8 @@ export default defineConfig(async () => ({
   // always-on home server when hub.config.json says so, else a local folder.
   plugins: [react(), hubVitePlugin(loadHubConfig(__dirname)), swPrecache()],
 
-  // Pages: the Violin Sheet (main app), the phone capture companion, and the
-  // paused riyaz detector (labs). The Violin Sheet loads each page as its own
+  // Pages: Swarsetu (the main app), the phone capture companion, and the
+  // paused riyaz detector (labs). Swarsetu loads each page as its own
   // chunk (SheetApp.jsx); React gets a chunk of its own, shared by all three
   // pages, whose hash survives app deploys.
   build: {

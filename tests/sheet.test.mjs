@@ -1,4 +1,4 @@
-// Violin Sheet: notation engine, spelling, fingering, and data integrity.
+// Swarsetu: notation engine, spelling, fingering, and data integrity.
 import { VISUAL_META } from "../src/sheet/data/visuals.js";
 import { parseLine, toEvents, lineBeatCount, swaraToWestern, nameToMidi, validateLines, lineStarts } from "../src/sheet/lib/notation.js";
 import { fingerFor, openStrings } from "../src/sheet/lib/fingering.js";

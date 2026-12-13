@@ -1,4 +1,4 @@
-// Violin Capture — the phone companion. One screen: record a take, snap a
+// Swarsetu Capture — the phone companion. One screen: record a take, snap a
 // progress photo or video, file it under an exercise/song, and it syncs to the
 // hub (and so to the main app's timeline) on its own.
 
@@ -280,7 +280,7 @@ export default function Companion() {
 
       <footer className="cap-foot">
         {install && <button className="btn block" onClick={() => { install.prompt(); setInstall(null); }}><Icon name="download" size={16} /> Install Capture as an app</button>}
-        <a className="btn ghost block" href="/">Open the full Violin Sheet <Icon name="right" size={14} /></a>
+        <a className="btn ghost block" href="/">Open the full Swarsetu <Icon name="right" size={14} /></a>
       </footer>
 
       <LinkPicker open={picker} onClose={() => setPicker(false)} value={link.current?.id} recent={link.recent} onPick={setLink} />

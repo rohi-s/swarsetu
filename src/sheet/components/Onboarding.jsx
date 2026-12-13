@@ -85,7 +85,7 @@ export default function Onboarding({ onClose }) {
   return (
     <Portal>
       <div className="scrim ob-scrim" />
-      <div className="ob" role="dialog" aria-modal="true" aria-label="Welcome to Violin Sheet" ref={ref} tabIndex={-1}>
+      <div className="ob" role="dialog" aria-modal="true" aria-label="Welcome to Swarsetu" ref={ref} tabIndex={-1}>
         <div className="ob-card">
           <div className="ob-top">
             <div className="ob-dots" aria-label={`Step ${step + 1} of ${STEPS.length}: ${STEPS[step]}`}>
@@ -99,7 +99,7 @@ export default function Onboarding({ onClose }) {
             {step === 0 && (
               <div className="ob-step" key="0">
                 <div className="ob-mark"><Icon name="violin" size={30} /></div>
-                <h2 className="h1" tabIndex={-1}>{repeat ? "Welcome back" : "Welcome to Violin Sheet"}</h2>
+                <h2 className="h1" tabIndex={-1}>{repeat ? "Welcome back" : "Welcome to Swarsetu"}</h2>
                 <p className="sub">Your practice companion for Hindustani violin and reading music — from the first bow stroke to raag improvisation.</p>
                 <div className="ob-features">
                   <div><span><Icon name="path" size={18} /></span><p><b>A lesson path</b>Beginner to expert. Each lesson has its exercises, songs and “ready to move on” checks.</p></div>

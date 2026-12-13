@@ -246,7 +246,7 @@ export function exportProgress() {
 export function importProgress(json) {
   const parsed = JSON.parse(json);
   const incoming = parsed.state || parsed;
-  if (typeof incoming !== "object" || !incoming.done) throw new Error("Not a Violin Sheet backup file");
+  if (typeof incoming !== "object" || !incoming.done) throw new Error("Not a Swarsetu backup file");
   commit({ ...normalize(incoming), _clock: state._clock, resetAt: state.resetAt });
 }
 

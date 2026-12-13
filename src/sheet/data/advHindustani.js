@@ -1090,7 +1090,7 @@ export const EXERCISES = [...LAYA_EXERCISES, ...RAAG_PERF_EXERCISES, ...RAAG_EXE
 // Songs: original compositions written for this app
 // ============================================================================
 
-const ORIGINAL = "Original composition for Violin Sheet";
+const ORIGINAL = "Original composition for Swarsetu";
 
 export const SONGS = [
   {
