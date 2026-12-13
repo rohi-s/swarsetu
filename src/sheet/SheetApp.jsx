@@ -20,7 +20,7 @@ installDragScroll(); // mouse users drag sideways rows (chips, rails) like a swi
 const TABS = [
   { id: "today", label: "Today", icon: "today", match: ["today"] },
   { id: "path", label: "Learn", icon: "path", match: ["path", "lesson", "read", "train", "visual"] },
-  { id: "exercises", label: "Practice", icon: "target", match: ["exercises", "exercise"] },
+  { id: "exercises", label: "Practice", icon: "target", match: ["exercises", "exercise", "scales"] },
   { id: "songs", label: "Songs", icon: "music", match: ["songs", "song", "song-new", "song-edit", "print"] },
   { id: "library", label: "Library", icon: "mic", match: ["library"] },
   { id: "tools", label: "Tools", icon: "tools", match: ["tools"] },
@@ -133,6 +133,7 @@ const ROUTES = {
   visual: ["visual", (m, id) => <m.VisualPage id={id} />],
   exercises: ["exercises", (m) => <m.ExercisesPage />],
   exercise: ["exercises", (m, id) => <m.ExercisePage id={id} />],
+  scales: ["exercises", (m) => <m.ScaleStudioPage />],
   songs: ["songs", (m) => <m.SongsPage />],
   song: ["songs", (m, id, sub) => <m.SongPage key={`${id}/${sub || ""}`} id={id} versionId={sub} />],
   "song-new": ["songs", (m) => <m.SongEditorPage />],

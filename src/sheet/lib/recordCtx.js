@@ -12,9 +12,9 @@ export const getRecordContext = () => ctx;
 export const useRecordContextValue = () =>
   useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f); }, () => ctx, () => ctx);
 
-/** Publish { linkedId, linkedKind, linkedTitle, bpm?, taalId? } while the calling page is mounted. */
+/** Publish { linkedId, linkedKind, linkedTitle, bpm?, taalId?, sa? } while the calling page is mounted (sa = the page's own Sa, e.g. "C4"). */
 export function useRecordContext(value) {
-  const key = value ? `${value.linkedId}|${value.bpm || ""}|${value.taalId || ""}` : "";
+  const key = value ? `${value.linkedId}|${value.bpm || ""}|${value.taalId || ""}|${value.sa || ""}` : "";
   useEffect(() => {
     if (!value) return undefined;
     ctx = value;

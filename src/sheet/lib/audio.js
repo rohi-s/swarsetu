@@ -391,6 +391,21 @@ export function soundGroup() {
   return g;
 }
 
+/** Silence a gain node from audio time t (a quick ramp), then unplug it. */
+function cutAt(node, t) {
+  if (!node) return;
+  try {
+    const c = getCtx();
+    const now = c.currentTime;
+    const v = node.gain.value;
+    node.gain.cancelScheduledValues(now);
+    node.gain.setValueAtTime(v, now);
+    node.gain.setValueAtTime(v, Math.max(now, t - 0.006));
+    node.gain.linearRampToValueAtTime(0, Math.max(now, t) + 0.004);
+    setTimeout(() => { try { node.disconnect(); } catch { /* gone */ } }, Math.max(0, t - now) * 1000 + 300);
+  } catch { /* closed */ }
+}
+
 function fadeOut(node) {
   if (!node) return;
   try {
@@ -451,6 +466,8 @@ export class MelodyPlayer {
     out.gain.value = melodyVol;
     out.connect(getBus());
     this.out = out;
+    this.melodyVol = melodyVol;
+    this.wantBpm = null;
     const clicks = c.createGain();
     clicks.connect(c.destination);
     this.clicks = clicks;
@@ -489,14 +506,18 @@ export class MelodyPlayer {
     this.pump = setInterval(() => this.advance(), 50);
   }
 
-  /** Schedule one round whose count-in begins at audio time `at`. */
-  schedule({ bpm, countIn = 0 }, at, n) {
+  /**
+   * Schedule one round whose count-in begins at audio time `at`. `fromBeat` (beats into the
+   * round) + `t0` schedule only the rest of a round on a given clock (setTempo).
+   */
+  schedule({ bpm, countIn = 0 }, at, n, { fromBeat = 0, t0: t0Given } = {}) {
     const c = getCtx();
     const { from, to, saMidi, accompaniment } = this.o;
     const spb = 60 / bpm;
-    const t0 = at + countIn * spb; // first note
-    for (let k = 0; k < countIn; k++) playClick(c, this.clicks, at + k * spb, k === 0 ? "sam" : "beat");
+    const t0 = t0Given ?? at + countIn * spb; // first note
+    if (!fromBeat) for (let k = 0; k < countIn; k++) playClick(c, this.clicks, at + k * spb, k === 0 ? "sam" : "beat");
     for (const e of this.slice) {
+      if (e.t - from < fromBeat - 1e-6) continue;
       const start = t0 + (e.t - from) * spb;
       const dur = Math.min(e.dur, to - e.t) * spb * 0.96;
       playVoice(this.out, midiToHz(swaraMidi(e.idx, e.oct, saMidi)), start, Math.max(0.06, dur));
@@ -509,7 +530,7 @@ export class MelodyPlayer {
         sound: accompaniment.sound || "click",
         dayanHz: midiToHz(saMidi),
       });
-      s.start(t0, tEnd);
+      s.start(t0 + fromBeat * spb, tEnd, Math.round(fromBeat));
       this.scheds.push(s);
     }
     return { n, bpm, spb, at, t0, tEnd, countIn };
@@ -525,7 +546,7 @@ export class MelodyPlayer {
     if (!this.next && !this.ending && now >= r.tEnd - ROUND_LEAD) {
       const cfg = o.next ? o.next(r.n) : o.loop ? { bpm: r.bpm, countIn: 0 } : null;
       if (!this.playing) return false; // next() may have stopped us
-      if (cfg) this.next = this.schedule({ bpm: cfg.bpm || r.bpm, countIn: cfg.countIn || 0 }, r.tEnd, r.n + 1);
+      if (cfg) this.next = this.schedule({ bpm: (o.loop && !o.next ? this.wantBpm : cfg.bpm) || r.bpm, countIn: cfg.countIn || 0 }, r.tEnd, r.n + 1);
       else this.ending = true;
     }
     if (this.next && now >= this.next.at) {
@@ -545,7 +566,60 @@ export class MelodyPlayer {
   }
 
   setMelodyVolume(v) {
+    this.melodyVol = v;
     if (this.out) this.out.gain.value = v;
+  }
+
+  /**
+   * Change the tempo while playing. From the next beat on which a note starts (so no note is
+   * cut), the rest of this round — melody, theka (from the same matra) and the highlight — runs
+   * at `bpm`; during a count-in, the count-in restarts at `bpm`. Later rounds come from next()
+   * as usual (a plain loop keeps the new tempo). Returns { at, beat } — the audio time the new
+   * tempo starts and the beat (in the piece) it starts on — or null when nothing changes now
+   * (same tempo, not playing, or the round ends first: the next round then uses the new tempo).
+   */
+  setTempo(bpm) {
+    if (!this.playing || !(bpm > 0)) return null;
+    this.wantBpm = bpm;
+    const c = getCtx();
+    const r = this.round;
+    if (Math.abs(bpm - r.bpm) < 1e-3) return null;
+    const o = this.o;
+    const span = o.to - o.from;
+    const now = c.currentTime;
+    const LEAD = 0.13; // past everything the theka (0.12 s lookahead) has already queued
+    const rel = (now + LEAD - r.t0) / r.spb;
+    const swap = (t) => { // the old schedule falls silent at t; new nodes take over
+      for (const node of [this.out, this.clicks]) cutAt(node, t);
+      this.scheds.forEach((s) => s.stop());
+      this.scheds = [];
+      this.next = null;
+      const out = c.createGain();
+      out.gain.value = this.melodyVol ?? 1;
+      out.connect(getBus());
+      this.out = out;
+      const clicks = c.createGain();
+      clicks.connect(c.destination);
+      this.clicks = clicks;
+    };
+    if (rel < 0) { // still counting in: count in again at the new tempo
+      const at = now + LEAD;
+      const countIn = Math.max(1, Math.ceil(-rel));
+      swap(at);
+      this.round = this.schedule({ bpm, countIn }, at, r.n);
+      return { at, beat: o.from - countIn };
+    }
+    const starts = new Set(this.slice.map((e) => Math.round((e.t - o.from) * 1e4) / 1e4));
+    let B = Math.ceil(rel - 1e-6);
+    for (let b = B; b < Math.min(B + 4, span); b++) if (starts.has(b)) { B = b; break; }
+    if (B >= span - 1e-6) return null; // the round ends first: the next one picks up wantBpm / next()
+    const tSwitch = r.t0 + B * r.spb;
+    swap(tSwitch);
+    const spb = 60 / bpm;
+    const t0 = tSwitch - B * spb;
+    const nr = this.schedule({ bpm, countIn: 0 }, r.at, r.n, { fromBeat: B, t0 });
+    this.round = { ...nr, at: r.at, countIn: r.countIn };
+    return { at: tSwitch, beat: o.from + B };
   }
 
   stop() {

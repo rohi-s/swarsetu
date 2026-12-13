@@ -635,6 +635,7 @@ export function ToolsPage({ tool = "metronome" }) {
         {active === "raags" && <RaagsTool />}
         {active === "glossary" && <GlossaryTool />}
       </div>
+      <button className="link-row" onClick={() => go("scales")} style={{ textAlign: "left" }}><span className="lk-icon"><Icon name="target" size={16} /></span><span className="grow">Scale studio: any Sa, any scale or thaat, with hand shapes</span><Icon name="right" size={14} /></button>
       <button className="link-row" onClick={() => go("print")} style={{ textAlign: "left" }}><span className="lk-icon"><Icon name="print" size={16} /></span><span className="grow">Printables: blank sargam sheets, staff paper, practice log, songbook</span><Icon name="right" size={14} /></button>
       <a className="link-row" href="/riyaz.html"><span className="lk-icon"><Icon name="sparkle" size={16} /></span><span className="grow">Labs: the old riyaz detector (experimental)</span><Icon name="right" size={14} /></a>
     </div>

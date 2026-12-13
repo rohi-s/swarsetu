@@ -11,6 +11,8 @@ import { COURSE } from "../src/sheet/data/course.js";
 import { TAALS } from "../src/audio/taals.js";
 import { bowPlan, bowCaption, staffBowMarks } from "../src/sheet/lib/bowing.js";
 import { convertWestern } from "../src/sheet/lib/westernInput.js";
+import { SCALES, PATTERNS, TONICS, scaleId, validCombo, buildScale, handShapes, bestTonic } from "../src/sheet/lib/scales.js";
+import { exerciseById } from "../src/sheet/data/exercises.js";
 
 let failures = 0;
 const check = (name, cond, detail = "") => {
@@ -263,6 +265,48 @@ check("path has at least 7 levels, unique lesson ids", PATH.length >= 7 && new S
   }
   const bars = (id) => convertWestern(EXERCISES.find((e) => e.id === id).western, "C4").measures.length;
   check("étude bar counts (as printed)", bars("ex-wohlfahrt-1") === 28 && bars("ex-wohlfahrt-2") === 27 && bars("ex-kayser-1") === 38);
+}
+
+// ---------- scales (lib/scales.js) ----------
+{
+  let n = 0;
+  const bad = [];
+  for (const t of TONICS) for (const sc of SCALES) for (const p of PATTERNS) for (const o of [1, 2]) {
+    if (!validCombo(sc.id, p.id, o)) continue;
+    n++;
+    const id = scaleId(t, sc.id, p.id, o);
+    const b = buildScale(id);
+    const c = convertWestern(b.western, b.saName);
+    if (!c.ok || c.sections[0].lines.join("|") !== b.lines.join("|") || c.measures.some((m) => m.len !== 4)) bad.push(id);
+    if (b.notes[0].midi < 55) bad.push(`${id} below open G`);
+  }
+  check(`scales: all ${n} combinations convert to the same sargam, whole bars, on the violin`, n > 1500 && bad.length === 0, bad.slice(0, 5).join(" "));
+  const names = (id) => buildScale(id).oneOct.map((x) => x.letter + ({ "-1": "b", 0: "", 1: "#" })[x.acc]).join(" ");
+  check("scale spelling: D major", names("scale:D:major:straight:1") === "D E F# G A B C#");
+  check("scale spelling: F major has B♭", names("scale:F:major:straight:1") === "F G A Bb C D E");
+  check("scale spelling: A harmonic minor has G♯", names("scale:A:harmonic-minor:straight:1") === "A B C D E F G#");
+  check("scale spelling: Marwa on D", names("scale:D:marwa:straight:1") === "D Eb F# G# A B C#");
+  check("scale spelling: Kalyan on C has F♯", names("scale:C:kalyan:straight:1") === "C D E F# G A B");
+  check("tonic choice: C♯ minor, D♭ major", bestTonic("Db", "natural-minor").name === "C#" && bestTonic("Cs", "major").name === "Db");
+  const key = (id) => buildScale(id).key;
+  check("key signatures: D major, A minor, Kafi on G, Bhairavi on E, Khamaj on D (parent G)",
+    key("scale:D:major:straight:1") === "D" && key("scale:A:natural-minor:straight:1") === "C" && key("scale:G:kafi:straight:1") === "F"
+    && key("scale:E:bhairavi:straight:1") === "C" && key("scale:D:khamaj:straight:1") === "G",
+    ["scale:D:major:straight:1", "scale:A:natural-minor:straight:1", "scale:G:kafi:straight:1", "scale:E:bhairavi:straight:1", "scale:D:khamaj:straight:1"].map(key).join());
+  check("melodic minor: raised going up, natural coming down",
+    buildScale("scale:G:melodic-minor:straight:1").lines.join(" | ") === "S R g m | P D N S' | n d P m | g R S -", buildScale("scale:G:melodic-minor:straight:1").lines.join(" | "));
+  check("straight scale ends on one held Sa", buildScale("scale:D:major:straight:1").lines.join(" | ") === "S R G m | P D N S' | N D P m | G R S -");
+  check("range: G major 2 octaves fits first position", buildScale("scale:G:major:straight:2").range.firstPosition);
+  check("range: D major 2 octaves needs 3rd position", buildScale("scale:D:major:straight:2").range.needs === "3rd position");
+  const shape = (t, sc, str) => handShapes(t, sc).find((x) => x.string === str).shape;
+  check("hand shape: D major, A string = 2–3 together", shape("D", "major", "A") === "2–3 together", shape("D", "major", "A"));
+  check("hand shape: D major, E string = 1–2 together", shape("D", "major", "E") === "1–2 together", shape("D", "major", "E"));
+  check("hand shape: A major, G string reaches back to G♯", /^1 reaches back to G♯/.test(shape("A", "major", "G")), shape("A", "major", "G"));
+  check("hand shape: B♭ major, D string = low 1", /^low 1/.test(shape("Bb", "major", "D")), shape("Bb", "major", "D"));
+  check("hand shapes: chromatic has none", handShapes("D", "chromatic") === null);
+  const ex = exerciseById("scale:G:major:thirds:2");
+  check("scale exercise resolves", ex && ex.sa === "G3" && ex.lines.length > 0 && ex.western.key === "G" && ex.bowings.length >= 2);
+  check("invalid scale ids resolve to nothing", exerciseById("scale:H:major:straight:1") == null && exerciseById("scale:D:chromatic:thirds:1") == null);
 }
 
 console.log(failures ? `\n${failures} FAILURES` : "\nALL PASS");

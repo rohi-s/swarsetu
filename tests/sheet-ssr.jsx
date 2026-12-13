@@ -53,6 +53,8 @@ export async function run() {
     ...VISUALS.map((v) => [`visual/${v.id}`, <VisualPage id={v.id} />]),
     ["exercises", <ExercisesPage />],
     ...EXERCISES.map((e) => [`exercise/${e.id}`, <ExercisePage id={e.id} />]),
+    ...["scale:D:major:straight:1", "scale:Bb:kafi:fours:2", "scale:A:melodic-minor:thirds:1", "scale:Eb:chromatic:straight:1"]
+      .map((id) => [`exercise/${id}`, <ExercisePage id={id} />]),
     ["songs", <SongsPage />],
     ...[...SONGS, ...FILM_SONGS].map((s) => [`song/${s.id}`, <SongPage id={s.id} />]),
     ["song-new", <SongEditorPage />], ["song-edit/twinkle", <SongEditorPage id="song-twinkle" />],

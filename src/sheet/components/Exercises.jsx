@@ -15,6 +15,8 @@ import { Icon, Tag, Chips, Check, PageHead, LinkList, Stepper, Seg, NotFound, co
 import { NotationView, NotationPlayer, useParsed, BowSign } from "./Notation.jsx";
 import { SongStaff, useStaffLabels, StaffLabelChips } from "./SongStaff.jsx";
 import { FollowBoard } from "./Fingers.jsx";
+import "../styles/scales.css";
+import { SCALES, PATTERNS, TONICS, parseTonic, scaleId, parseScaleId, validCombo, handShapes } from "../lib/scales.js";
 
 export const exState = (ex, s) => {
   const log = s.exLog[ex.id] || [];
@@ -59,6 +61,16 @@ export function ExercisesPage() {
   return (
     <div className="page stack">
       <PageHead kicker="Practice" title="Exercise library" sub={`${mastered} of ${EXERCISES.length} mastered. Climb each BPM ladder one rung at a time.`} />
+      <div className="card tap scale-entry" onClick={() => go("scales")}>
+        <div className="row" style={{ gap: 12 }}>
+          <span className="lk-icon"><Icon name="target" size={18} /></span>
+          <div className="grow">
+            <div className="card-name">Scale studio</div>
+            <p className="sub small" style={{ margin: "2px 0 0" }}>Any Sa, any scale: major, the three minors, all ten thaats. With the hand shape for each string, a drone and a BPM ladder per key.</p>
+          </div>
+          <Icon name="right" size={16} />
+        </div>
+      </div>
       <Chips value={level} onChange={setLevel} options={[["all", "All levels"], ...LEVELS.map((l) => [l, l[0].toUpperCase() + l.slice(1)])]} />
       <Chips value={focus} onChange={setFocus} options={[["all", "Any focus"], ...FOCUS.map((f) => [f, f])]} />
       <div className="grid-auto stagger">
@@ -249,6 +261,96 @@ function ProgressCard({ ex }) {
   );
 }
 
+// ---------------- scale studio (lib/scales.js) ----------------
+const SCALE_PREF = "violin-sheet.scale.v1";
+export const DEFAULT_SCALE = "scale:D:major:straight:1";
+export function lastScaleId() {
+  try { const v = localStorage.getItem(SCALE_PREF); return parseScaleId(v) ? v : DEFAULT_SCALE; } catch { return DEFAULT_SCALE; }
+}
+/** #/scales → the last scale you practised (or D major). */
+export function ScaleStudioPage() {
+  useEffect(() => { go(`exercise/${lastScaleId()}`, { replace: true }); }, []);
+  return null;
+}
+const SIG_NAMES = { C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, "F#": 6, "C#": 7, F: -1, Bb: -2, Eb: -3, Ab: -4, Db: -5, Gb: -6, Cb: -7 };
+const pretty = (k) => k.replace("#", "♯").replace(/^([A-G])b$/, "$1♭");
+function sigText(key) {
+  const n = SIG_NAMES[key] || 0;
+  return n === 0 ? "no sharps or flats" : `${Math.abs(n)} ${n > 0 ? "sharp" : "flat"}${Math.abs(n) === 1 ? "" : "s"}`;
+}
+
+function ScalePicker({ ex }) {
+  const p = parseScaleId(ex.id);
+  const b = ex.scale;
+  const pick = (patch) => {
+    const n = { ...p, ...patch };
+    if (!validCombo(n.scale, n.pattern, n.octaves)) n.pattern = "straight";
+    const id = scaleId(n.tonic, n.scale, n.pattern, n.octaves);
+    try { localStorage.setItem(SCALE_PREF, id); } catch { /* private mode */ }
+    go(`exercise/${id}`, { replace: true });
+  };
+  useEffect(() => { try { localStorage.setItem(SCALE_PREF, ex.id); } catch { /* private mode */ } }, [ex.id]);
+  const chromatic = b.sc.steps.length !== 7;
+  return (
+    <div className="card stack-sm scale-picker">
+      <div className="card-title"><Icon name="target" size={18} /><h3 className="h3">Scale studio</h3><span className="small muted grow" style={{ textAlign: "right" }}>any Sa · any scale</span></div>
+      <div className="sp-row"><span className="sp-lbl">Sa</span>
+        <Chips value={TONICS.find((t) => parseTonic(t).pc === b.tonic.pc) || p.tonic} onChange={(t) => pick({ tonic: t })}
+          options={TONICS.map((t) => [t, parseTonic(t).label])} />
+      </div>
+      <div className="sp-row"><span className="sp-lbl">Scale</span>
+        <Chips value={p.scale} onChange={(v) => pick({ scale: v })} options={SCALES.filter((x) => x.group === "western").map((x) => [x.id, x.name])} />
+      </div>
+      <div className="sp-row"><span className="sp-lbl">Thaat</span>
+        <Chips value={p.scale} onChange={(v) => pick({ scale: v })} options={SCALES.filter((x) => x.group === "thaat").map((x) => [x.id, x.name])} />
+      </div>
+      <div className="sp-row"><span className="sp-lbl">Pattern</span>
+        <Chips value={p.pattern} onChange={(v) => pick({ pattern: v })}
+          options={PATTERNS.filter((x) => !chromatic || x.id === "straight").map((x) => [x.id, x.name])} />
+      </div>
+      <div className="sp-row"><span className="sp-lbl">Range</span>
+        <Seg value={p.octaves} onChange={(v) => pick({ octaves: v })} options={[[1, "1 octave"], [2, "2 octaves"]]} />
+      </div>
+      <div className="small muted">
+        Key signature: <b>{sigText(b.key)}</b> ({pretty(b.key)} major{b.sc.id === "major" || b.sc.id === "bilawal" ? "" : " signature"}) · starts on {b.saName.replace("#", "♯").replace(/^([A-G])b/, "$1♭")}
+        {" · "}{b.range.firstPosition ? "all in first position" : <b>top notes need {b.range.needs}</b>}
+      </div>
+    </div>
+  );
+}
+
+/** Which fingers play which notes on each string, and where they touch (first position, G D A E). */
+function HandShapes({ ex }) {
+  const p = parseScaleId(ex.id);
+  const shapes = useMemo(() => handShapes(p.tonic, p.scale), [p.tonic, p.scale]);
+  if (!shapes) return null;
+  return (
+    <div className="card stack-sm">
+      <div className="card-title"><Icon name="fingerboard" size={18} /><h3 className="h3">Hand shape</h3>
+        <span className="small muted grow" style={{ textAlign: "right" }}>first position · G D A E</span></div>
+      <p className="small muted" style={{ margin: 0 }}>A key is a shape in the hand, not seven separate notes. "Together" = the two fingers touch (a half step); everywhere else, leave a gap (a whole step).</p>
+      {shapes.map((st) => (
+        <div key={st.string} className="hs-row">
+          <span className="hs-str">{st.string}</span>
+          <div className="hs-notes">
+            {st.notes.map((n, i) => {
+              const touch = i > 0 && n.finger !== 0 && st.notes[i - 1].finger !== 0 && n.semis - st.notes[i - 1].semis === 1 && n.finger !== st.notes[i - 1].finger;
+              return (
+                <span key={i} className={`hs-n ${touch ? "touch" : ""}`} title={n.back ? "reach back" : undefined}>
+                  <b>{n.finger === 0 ? "0" : n.finger}{n.low ? "↓" : n.high ? "↑" : ""}</b>
+                  <span>{n.name}</span><i>{n.swara}</i>
+                </span>
+              );
+            })}
+          </div>
+          <span className="hs-shape small">{st.shape}</span>
+        </div>
+      ))}
+      <p className="small muted" style={{ margin: 0 }}>0 = open string · ↓ low finger · ↑ high finger.</p>
+    </div>
+  );
+}
+
 export function ExercisePage({ id }) {
   const s = useStore();
   const ex = exerciseById(id);
@@ -269,7 +371,7 @@ export function ExercisePage({ id }) {
   const parsed = useParsed(sections);
   const st = ex ? exState(ex, s) : null;
   const saName = ex?.sa || s.settings.saName;
-  useRecordContext(ex ? { linkedId: ex.id, linkedKind: "exercise", linkedTitle: ex.title, bpm: st.current, taalId: ex.taal } : null);
+  useRecordContext(ex ? { linkedId: ex.id, linkedKind: "exercise", linkedTitle: ex.title, bpm: st.current, taalId: ex.taal, sa: saName } : null);
   useEffect(() => { if (ex) touch(ex.id); }, [id]);
   if (!ex) return <NotFound what="exercise" onBack={() => goBack("exercises")} backLabel="All exercises" onHome={() => go("today")} />;
 
@@ -278,6 +380,7 @@ export function ExercisePage({ id }) {
       <FromBar />
       <PageHead kicker={`${ex.level} · ${ex.focus.join(" · ")}`} title={ex.title} sub={ex.desc} onBack={() => goBack("exercises")} />
 
+      {ex.scale && <ScalePicker ex={ex} />}
       {ex.how?.length > 0 && (
         <div className="card">
           <div className="card-title"><Icon name="book" size={18} /><h3 className="h3">How to practise</h3></div>
@@ -290,7 +393,7 @@ export function ExercisePage({ id }) {
         <div className="card">
           <div className="row between" style={{ marginBottom: 10 }}>
             <h3 className="h3">{ex.western ? "Music" : "Pattern"}</h3>
-            <span className="small muted">Sa = {saName.replace(/\d/, "")}{ex.sa ? " (this exercise's key)" : ""}</span>
+            <span className="small muted">Sa = {saName.replace(/\d/, "").replace("#", "♯").replace(/^([A-G])b$/, "$1♭")}{ex.sa ? " (this exercise's key)" : ""}</span>
           </div>
           <div className="chip-row" style={{ marginBottom: 8 }}>
             <button className={`chip ${view === "sargam" ? "on" : ""}`} onClick={() => setView("sargam")}>Sargam</button>
@@ -313,6 +416,7 @@ export function ExercisePage({ id }) {
         </div>
       )}
 
+      {ex.scale && <HandShapes ex={ex} />}
       <Ladder ex={ex} />
       <ProgressCard ex={ex} />
 

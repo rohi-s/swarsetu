@@ -10,6 +10,7 @@
 import { yt } from "./links.js";
 
 import { IMSLP } from "./links.js";
+import { buildScale, scaleTitle } from "../lib/scales.js";
 import * as W from "./advWestern.js";
 import * as H from "./advHindustani.js";
 export { IMSLP };
@@ -722,4 +723,46 @@ const BASE_EXERCISES = [
 // Advanced content packs (data/advWestern.js, data/advHindustani.js) add their own exercises.
 export const EXERCISES = [...BASE_EXERCISES, ...W.EXERCISES, ...H.EXERCISES];
 
-export const exerciseById = (id) => EXERCISES.find((e) => e.id === id);
+// Scale-studio exercises ("scale:D:major:straight:1", lib/scales.js) aren't in the library
+// list; they're made on demand, so ladders, progress, sync, print and checks work for any key.
+const SCALE_CACHE = new Map();
+const BOWINGS_BY_PER = {
+  1: [{ label: "Separate", bowing: "note" }, { label: "2 per bow", bowing: 2 }, { label: "4 per bow", bowing: 4 }],
+  2: [{ label: "Separate", bowing: "note" }, { label: "2 per bow", bowing: "beat" }, { label: "4 per bow", bowing: 4 }],
+  3: [{ label: "Separate", bowing: "note" }, { label: "3 per bow", bowing: "beat" }],
+  4: [{ label: "Separate", bowing: "note" }, { label: "2 per bow", bowing: 2 }, { label: "4 per bow", bowing: "beat" }],
+};
+const ACC_SIGN = { "-2": "𝄫", "-1": "♭", 0: "", 1: "♯", 2: "𝄪" };
+const SWARA_OF = ["S", "r", "R", "g", "G", "m", "M", "P", "d", "D", "n", "N"];
+/** "S R G m P D N = D E F♯ G A B C♯ (same notes as Bilawal thaat). One note per beat." */
+function scaleDesc(b) {
+  const aka = b.sc.aka.startsWith("= ") ? `same notes as ${b.sc.aka.slice(2)}` : b.sc.aka;
+  const pat = `${b.pat.desc[0].toUpperCase()}${b.pat.desc.slice(1)}.`;
+  if (!b.oneOct) return `All twelve swaras, a half step apart. ${pat}`;
+  const sw = b.oneOct.map((n) => SWARA_OF[n.semis]).join(" ");
+  const names = b.oneOct.map((n) => n.letter + ACC_SIGN[n.acc]).join(" ");
+  return `${sw} = ${names} (${aka}). ${pat}`;
+}
+export function scaleExercise(id) {
+  if (SCALE_CACHE.has(id)) return SCALE_CACHE.get(id);
+  let b = null;
+  try { b = buildScale(id); } catch { b = null; }
+  const ex = b && {
+    id, title: scaleTitle(b), level: "scale studio", focus: ["intonation", "scales"],
+    taal: "keherwa", meter: 4, ladder: b.ladder, sa: b.saName, western: b.western, lines: b.lines,
+    desc: scaleDesc(b),
+    how: [
+      b.oneOct ? "Learn the hand shape first (below): play it slowly and say the finger pattern on each string out loud." : "Every note a half step from the last: fingers close together, one finger per note where you can.",
+      "Check Sa, Pa and high Sa against the drone or an open string — they should ring, with no wobble.",
+      ...(b.sc.down ? ["Going up, the 6th and 7th are raised; coming down, they're natural (komal Dha and Ni)."] : []),
+      ...(b.range.needs ? [`The top notes need ${b.range.needs} — or practise 1 octave first.`] : []),
+      "One clean run at a slow tempo beats three fast ones with a sour note. Ladder = quarter-note BPM.",
+    ],
+    bowings: BOWINGS_BY_PER[b.pat.per],
+    scale: b,
+  };
+  SCALE_CACHE.set(id, ex || null);
+  return ex || null;
+}
+
+export const exerciseById = (id) => (String(id).startsWith("scale:") ? scaleExercise(id) : EXERCISES.find((e) => e.id === id));

@@ -45,11 +45,12 @@ export class TaalScheduler {
    * @param {number} [startAt] audio-clock time of the first sam (default: 150ms from now)
    * @param {number} [endAt] audio-clock time to stop at: no matra at or after it is
    *   scheduled (a repeater round hands over to the next round's theka exactly here)
+   * @param {number} [startIdx] matra to begin on (0 = sam) — a tempo change mid-cycle picks up where it was
    */
-  start(startAt, endAt) {
+  start(startAt, endAt, startIdx = 0) {
     if (this.timer) return;
     this.nextTime = startAt ?? this.ctx.currentTime + 0.15;
-    this.matraIdx = 0;
+    this.matraIdx = ((startIdx % this.taal.matras) + this.taal.matras) % this.taal.matras;
     const loop = () => {
       while (this.nextTime < this.ctx.currentTime + LOOKAHEAD) {
         if (endAt != null && this.nextTime >= endAt - 1e-4) { this.timer = null; return; }

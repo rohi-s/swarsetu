@@ -195,7 +195,7 @@ export function SongPage({ id, versionId: initialVersion }) {
   const [menu, setMenu] = useState(false);
   const sheetRef = useRef(null);
   const parsed = useParsed(song?.sections || []);
-  useRecordContext(song ? { linkedId: song.id, linkedKind: "song", linkedTitle: song.title, bpm: song.bpm, taalId: song.taal } : null);
+  useRecordContext(song ? { linkedId: song.id, linkedKind: "song", linkedTitle: song.title, bpm: song.bpm, taalId: song.taal, sa: song.sa } : null);
   useEffect(() => { if (song) touch(song.id); }, [id]);
   useEffect(() => { setActive(null); setFromLine(null); setPlayingLine(null); }, [versionId]);
   if (!song) return <NotFound what="song" onBack={() => goBack("songs")} backLabel="All songs" onHome={() => go("today")} />;

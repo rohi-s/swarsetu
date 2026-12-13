@@ -1,0 +1,23 @@
+/* Scale studio (Exercises.jsx ScalePicker / HandShapes) */
+.scale-picker .sp-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.scale-picker .sp-lbl { flex: 0 0 64px; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.scale-picker .sp-row > .chip-row { flex: 1 1 auto; min-width: 0; }
+.scale-picker .sp-row > .seg { flex: 0 1 auto; min-width: 0; }
+@media (max-width: 560px) {
+  .scale-picker .sp-row { flex-direction: column; align-items: stretch; gap: 4px; }
+  .scale-picker .sp-lbl { flex: none; }
+}
+.hs-row { display: grid; grid-template-columns: 22px auto 1fr; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.hs-str { font-weight: 800; font-size: 15px; }
+.hs-notes { display: flex; gap: 4px; }
+.hs-n { display: grid; justify-items: center; min-width: 38px; padding: 4px 4px 3px; border-radius: 8px; background: var(--card-2); border: 1px solid var(--line); line-height: 1.15; }
+.hs-n b { font-size: 14px; }
+.hs-n span { font-size: 12px; }
+.hs-n i { font-style: normal; font-size: 11px; color: var(--muted); }
+/* a finger touching the one before it: the pair reads as one block */
+.hs-n.touch { margin-left: -6px; border-color: var(--accent); box-shadow: -2px 0 0 0 var(--accent); }
+.hs-shape { color: var(--muted); }
+@media (max-width: 560px) {
+  .hs-row { grid-template-columns: 22px 1fr; }
+  .hs-shape { grid-column: 2; }
+}

@@ -45,9 +45,9 @@ const param = () => ({
 function node(kind) {
   const n = {
     kind,
-    connect(to) { return to; },
+    connect(to) { n.to = to; return to; },
     disconnect() {},
-    start(t = now) { starts.push({ kind, t, hz: n.frequency?.value }); },
+    start(t = now) { starts.push({ kind, t, hz: n.frequency?.value, node: n }); },
     stop() {},
   };
   return new Proxy(n, {
@@ -229,6 +229,74 @@ function session({ rounds, bpm, step = 0, countIn = 0, between = 0, wait }) {
   vol.stepVolume(-1);
   check("a step unmutes", !vol.getVolume().muted && vol.getVolume().v === 1.1 && Math.abs(master.gain.target - 1.21) < 1e-9);
   vol.setVolume(1);
+}
+
+// ---------- 5. tempo changed while playing (MelodyPlayer.setTempo) ----------
+// A note is silent if some gain on its way out was ramped to 0 before it starts
+// (setTempo cuts the old schedule's gain at the switch; a note's own release ramps after its start).
+const audible = (s) => {
+  for (let n = s.node, d = 0; n && d < 30; n = n.to, d++) {
+    const r = n.gain?.ramps;
+    if (r && r.some(([v, t]) => v === 0 && t <= s.t + 1e-9)) return false;
+  }
+  return true;
+};
+// hz ≥ 40: a note's oscillators, not its vibrato LFO (which only bends pitch, no audio path)
+const notesAudible = () => [...new Set(starts.filter((s) => s.kind === "Oscillator" && s.hz >= 40 && !CLICK_HZ.has(s.hz) && audible(s)).map((s) => +s.t.toFixed(6)))].sort((a, b) => a - b);
+{
+  starts.length = 0;
+  timers.clear();
+  now = 700;
+  const p = new MelodyPlayer();
+  let ended = 0;
+  let endAt = 0;
+  const t0 = now + 0.25;
+  p.play({ ...base, bpm: 60, onEnd: () => { ended++; endAt = now; } });
+  runUntil(t0 + 2.3); // inside beat 3 (of 8) at 60 BPM
+  const sw = p.setTempo(120);
+  check("setTempo: switches on the next note's beat", sw && Math.abs(sw.at - (t0 + 3)) < 1e-6 && sw.beat === 3, JSON.stringify(sw && { at: ms(sw.at - t0), beat: sw.beat }));
+  runUntil(t0 + 20);
+  const want = [0, 1, 2, 3, 3.5, 4, 4.5, 5].map((x) => +(t0 + x).toFixed(6));
+  const got = notesAudible();
+  check("setTempo: every note once — old tempo before, new tempo after", got.length === 8 && got.every((t, i) => Math.abs(t - want[i]) < 1e-6),
+    got.map((t) => ms(t - t0)).join(" "));
+  const cl = clicksBetween(t0, t0 + 20);
+  const g = gaps(cl);
+  check("setTempo: theka 1 s apart, then 0.5 s from the switch, no doubled beat", cl.length === 8 && g.slice(0, 3).every((x) => Math.abs(x - 1) < 1e-6) && g.slice(3).every((x) => Math.abs(x - 0.5) < 1e-6),
+    `${cl.length} clicks, gaps ${g.map(ms).join(" ")}`);
+  const hzAt = (t) => starts.find((s) => s.kind === "Oscillator" && CLICK_HZ.has(s.hz) && Math.abs(s.t - t) < 1e-6)?.hz;
+  check("setTempo: the theka carries on mid-cycle (no new sam at the switch)", hzAt(t0 + 3) !== hzAt(t0) && hzAt(t0 + 4) === hzAt(t0 + 1) || hzAt(t0 + 3) === hzAt(t0 + 1), `${hzAt(t0)} ${hzAt(t0 + 3)}`);
+  check("setTempo: ends when the faster rest is done", ended === 1 && endAt >= t0 + 5.5 && endAt < t0 + 5.5 + 0.35, ms(endAt - t0));
+}
+{
+  // during a count-in: the count-in starts again at the new tempo
+  starts.length = 0;
+  timers.clear();
+  now = 900;
+  const p = new MelodyPlayer();
+  const at = now + 0.25;
+  p.play({ ...base, bpm: 60, countIn: 4 });
+  runUntil(at + 1.2); // second count-in click
+  const sw = p.setTempo(120);
+  runUntil(at + 30);
+  const got = notesAudible();
+  check("setTempo in the count-in: restarts the count-in", sw && sw.beat === -3, JSON.stringify(sw));
+  check("setTempo in the count-in: all 8 notes at the new tempo", got.length === 8 && gaps(got).every((x) => Math.abs(x - 0.5) < 1e-6) && Math.abs(got[0] - (sw.at + 1.5)) < 1e-6,
+    got.map((t) => ms(t - at)).join(" "));
+}
+{
+  // same tempo, or too late in the round: nothing changes now
+  starts.length = 0;
+  timers.clear();
+  now = 1100;
+  const p = new MelodyPlayer();
+  const t0 = now + 0.25;
+  p.play({ ...base, bpm: 60 });
+  runUntil(t0 + 1.5);
+  check("setTempo: same tempo is a no-op", p.setTempo(60) === null);
+  runUntil(t0 + 7.5);
+  check("setTempo: in the last beat it waits for the next round", p.setTempo(90) === null);
+  p.stop();
 }
 
 console.log(failures ? `\n${failures} FAILED` : "\nall player timing checks passed");

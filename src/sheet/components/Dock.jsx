@@ -60,12 +60,18 @@ function DockMetronome({ suggested, here }) {
   );
 }
 
-function DockTanpura({ here }) {
+// The drone's Sa: the app's Sa, unless "Use this page's Sa" picked the open page's own
+// (an étude in C, a song in its own key). The pick lasts until the app's Sa changes.
+function DockTanpura({ here, pageSa }) {
   const s = useStore();
   const [on, setOn] = useState(false);
   const [vol, setVol] = useState(0.45);
+  const [pick, setPick] = useState(null);
   const t = useRef(null);
-  const saName = s.settings.saName;
+  useEffect(() => { setPick(null); }, [s.settings.saName]);
+  const saName = pick || s.settings.saName;
+  const pc = (n) => (n ? ((nameToMidi(n) % 12) + 12) % 12 : null);
+  const offer = pageSa && pc(pageSa) !== pc(saName);
   useEffect(() => () => t.current?.stop(), []);
   useEffect(() => { t.current?.setSa?.(midiToHz(nameToMidi(saName))); }, [saName]);
   useEffect(() => { t.current?.setVolume(vol * 0.3); }, [vol]);
@@ -86,6 +92,12 @@ function DockTanpura({ here }) {
       <label className="row small muted" style={{ gap: 8 }}>volume
         <input type="range" min="0.1" max="1" step="0.05" value={vol} onChange={(e) => setVol(+e.target.value)} className="grow" />
       </label>
+      {offer && (
+        <button className="chip" onClick={() => setPick(pageSa)}>Use this page's Sa · {swaraToWestern(0, 0, pageSa)}</button>
+      )}
+      {pick && !offer && pick !== s.settings.saName && pc(pick) !== pc(s.settings.saName) && (
+        <button className="chip" onClick={() => setPick(null)}>Back to my Sa · {swaraToWestern(0, 0, s.settings.saName)}</button>
+      )}
       <button className={`btn small ${on ? "" : "tonal"} block`} onClick={toggle}><Icon name={on ? "stop" : "play"} size={14} /> {on ? "Stop drone" : "Start drone"}</button>
     </div>
   );
@@ -137,7 +149,7 @@ export function PracticeDock({ onHide, onSync, drawer = false }) {
       </div>
 
       <DockMetronome suggested={linked?.bpm} here={toolHere === "metronome"} />
-      <DockTanpura here={toolHere === "tanpura"} />
+      <DockTanpura here={toolHere === "tanpura"} pageSa={linked?.sa} />
 
       <div className="dock-card stack-sm">
         <span className="dock-title"><Icon name="mic" size={15} /> Record</span>

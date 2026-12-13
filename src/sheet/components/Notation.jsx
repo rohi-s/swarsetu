@@ -494,8 +494,34 @@ export function NotationPlayer({ parsed, saName, defaultBpm, taalId, accDefault 
     if (cur?.step && cur.reached !== cur.bpm0) toast(`Stopped at ${cur.reached} BPM`, backTo(cur));
   };
 
-  // Settings changed mid-play → stop rather than drift out of sync.
+  // Settings changed mid-play → stop rather than drift out of sync (tempo is the exception: below).
   const change = (fn) => (v) => { fn(v); if (mode) stop(); };
+
+  // Tempo changed while playing (this player's slider/stepper, or the page's working tempo):
+  // the player switches on the next beat that starts a note, theka and highlight with it.
+  // A speeding-up repeat run carries on from the new tempo.
+  useEffect(() => {
+    if (!mode) return undefined;
+    const id = setTimeout(() => {
+      const p = player.current;
+      if (!p?.playing) return;
+      const cur = runRef.current;
+      if (cur) {
+        const n = p.round?.n || 1;
+        cur.bpm0 = bpm - (n - 1) * (cur.step || 0);
+        cur.reached = bpm;
+        setRound((r) => (r ? { ...r, bpm } : r));
+      }
+      const sw = p.setTempo(bpm);
+      const ph = myPlayhead.current;
+      if (sw && ph) {
+        const wait = Math.max(0, (sw.at - getCtx().currentTime) * 1000);
+        setTimeout(() => { ph.spb = 60 / bpm; ph.anchor(sw.beat + (getCtx().currentTime - sw.at) * (bpm / 60)); }, wait);
+      }
+    }, 120); // a dragged slider settles first
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bpm]);
 
   const start = (m) => {
     if (!events.length) return;
@@ -647,13 +673,13 @@ export function NotationPlayer({ parsed, saName, defaultBpm, taalId, accDefault 
       {more && <div className="pop">
       <div className="row" style={{ marginTop: 10, gap: 10 }}>
         <input type="range" min="30" max="240" value={bpm} aria-label="tempo" className="grow"
-          onChange={(e) => setBpm(+e.target.value)} onPointerUp={() => mode && stop()} onKeyUp={() => mode && stop()} />
+          onChange={(e) => setBpm(+e.target.value)} />
       </div>
       <div className="row wrap" style={{ marginTop: 8, gap: 8 }}>
-        <Stepper value={bpm} onChange={change(setBpm)} step={4} min={30} max={300} unit="BPM" />
+        <Stepper value={bpm} onChange={setBpm} step={4} min={30} max={300} unit="BPM" />
         <div className="chip-row" style={{ padding: 0 }}>
           {bpmOverride == null && [50, 75, 100].map((p) => (
-            <button key={p} className={`chip ${pct === p ? "on" : ""}`} onClick={() => change(setBpm)(Math.round((defaultBpm * p) / 100))}>{p}%</button>
+            <button key={p} className={`chip ${pct === p ? "on" : ""}`} onClick={() => setBpm(Math.round((defaultBpm * p) / 100))}>{p}%</button>
           ))}
         </div>
       </div>
