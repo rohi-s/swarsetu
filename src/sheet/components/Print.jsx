@@ -127,7 +127,7 @@ function SongSheet({ id, versionId, opts, first = true }) {
 function ExerciseSheet({ id, opts, first = true }) {
   const s = useStore();
   const ex = exerciseById(id);
-  const sections = useMemo(() => (ex?.lines ? [{ name: "", lines: ex.lines }] : []), [ex]);
+  const sections = useMemo(() => (ex?.lines ? [{ name: "", lines: ex.lines, ...(ex.western ? { western: ex.western } : {}) }] : []), [ex]);
   if (!ex) return <p>Exercise not found.</p>;
   const sa = ex.sa || s.settings.saName;
   const taal = TAALS[ex.taal];

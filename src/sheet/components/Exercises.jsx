@@ -255,7 +255,8 @@ export function ExercisePage({ id }) {
   const [active, setActive] = useState(null);
   const [fromLine, setFromLine] = useState(null);
   const [playingLine, setPlayingLine] = useState(null);
-  const [view, setView] = useState("sargam");
+  // études written on the staff (ex.western) open on the staff — that's how they're printed
+  const [view, setView] = useState(() => (exerciseById(id)?.western ? "staff" : "sargam"));
   const [staffLabels] = useStaffLabels();
   const [fingers, setFingers] = useState(false);
   // bowing marks (⊓ / V, an arc over each bow, a sentence per line) — on by default where the exercise sets one
@@ -264,7 +265,7 @@ export function ExercisePage({ id }) {
   const bowChoices = ex?.bowings || null;
   const bowing = !showBow ? null : bowChoices ? bowChoices[Math.min(bowPick, bowChoices.length - 1)].bowing : ex?.bowing ?? null;
   const hasBowing = !!(ex?.bowings || ex?.bowing);
-  const sections = useMemo(() => (ex?.lines ? [{ name: "", lines: ex.lines }] : []), [ex]);
+  const sections = useMemo(() => (ex?.lines ? [{ name: "", lines: ex.lines, ...(ex.western ? { western: ex.western } : {}) }] : []), [ex]);
   const parsed = useParsed(sections);
   const st = ex ? exState(ex, s) : null;
   const saName = ex?.sa || s.settings.saName;
@@ -288,7 +289,7 @@ export function ExercisePage({ id }) {
       {ex.lines && (
         <div className="card">
           <div className="row between" style={{ marginBottom: 10 }}>
-            <h3 className="h3">Pattern</h3>
+            <h3 className="h3">{ex.western ? "Music" : "Pattern"}</h3>
             <span className="small muted">Sa = {saName.replace(/\d/, "")}{ex.sa ? " (this exercise's key)" : ""}</span>
           </div>
           <div className="chip-row" style={{ marginBottom: 8 }}>
@@ -306,7 +307,7 @@ export function ExercisePage({ id }) {
             </div>
           )}
           {view === "staff"
-            ? <SongStaff parsed={parsed} saName={saName} active={active} labels={staffLabels} bowing={bowing} />
+            ? <SongStaff parsed={parsed} saName={saName} active={active} labels={staffLabels} bowing={bowing} western={ex.western || null} />
             : <NotationView parsed={parsed} saName={saName} display={s.settings.notation} taalId={ex.taal} marks={ex.taal ? "taal" : null} bowing={bowing}
               active={active} fromLine={fromLine} playingLine={playingLine} onLineTap={(l) => setFromLine(fromLine === l ? null : l)} />}
         </div>

@@ -126,27 +126,29 @@ export function SongStaff({ parsed, saName, active, labels = "none", western = n
   }, [parsed]);
   const staff = useMemo(() => {
     if (parsed.error) return { error: parsed.error };
-    // Written in Western notes: draw what was written (real time signature, pickup, spelling, marks).
-    if (western?.text) {
-      try { const w = westernToStaff(western, saName); if (!w.errors?.length && w.measures?.length) return { ...w, fromWestern: true }; } catch { /* fall back to the sargam */ }
-    }
-    try {
-      const st = sargamToStaff(parsed.flat, saName, { sectionStarts });
-      // exercise bowing: ⊓ / V on each bow's first note, a slur over the notes that share a bow
+    // exercise bowing: ⊓ / V on each bow's first note, a slur over the notes that share a bow
+    // (note items carry `head` = the sargam cell key of their onset, in both conversions)
+    const addBowing = (st) => {
       const plan = bowing ? bowPlan(parsed.flat, bowing) : null;
-      if (plan) {
-        const marks = staffBowMarks(plan);
-        const seen = new Set();
-        for (const m of st.measures) {
-          for (const it of m.items) {
-            if (it.type !== "note" || it.head == null || seen.has(it.head)) continue;
-            seen.add(it.head); // only the first of a note's tied pieces
-            const mk = marks.get(it.head);
-            if (mk) it.marks = { ...it.marks, ...mk };
-          }
+      if (!plan) return st;
+      const marks = staffBowMarks(plan);
+      const seen = new Set();
+      for (const m of st.measures) {
+        for (const it of m.items) {
+          if (it.type !== "note" || it.head == null || seen.has(it.head)) continue;
+          seen.add(it.head); // only the first of a note's tied pieces
+          const mk = marks.get(it.head);
+          if (mk) it.marks = { ...it.marks, ...mk };
         }
       }
       return st;
+    };
+    // Written in Western notes: draw what was written (real time signature, pickup, spelling, marks).
+    if (western?.text) {
+      try { const w = westernToStaff(western, saName); if (!w.errors?.length && w.measures?.length) return addBowing({ ...w, fromWestern: true }); } catch { /* fall back to the sargam */ }
+    }
+    try {
+      return addBowing(sargamToStaff(parsed.flat, saName, { sectionStarts }));
     } catch (e) { return { error: e.message }; }
   }, [parsed, saName, sectionStarts, western, bowing]);
 

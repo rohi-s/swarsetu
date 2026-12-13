@@ -7,11 +7,23 @@
 //   "beat"  one bow per beat — every note inside a beat shares it, the bow changes on the beat
 //           (a beat that starts with "-" carries the bow on, and its notes join it)
 //   n       n notes per bow (counted from the start of the line)
+//   { groups: [1, 1, 2, …], lead?: [1] }
+//           a pattern of notes per bow, repeated round and round from the start of the line
+//           (the études' printed bowing variations: [1, 1, 2, 1, 1, 2] = two separate notes,
+//           two slurred, …). `lead` bows come once first, so { lead: [1], groups: [2] } =
+//           one note alone, then slurred pairs (the slurs then cross the bar lines).
 // An exercise gives `bowing` (one spec, or one per line) or `bowings` (a choice:
 // [{ label, bowing }], the first is the default). Every line starts on a down-bow.
 import { SWARA_NAMES } from "./notation.js";
 
 /** The spec for line `li` (an array lists one per line; the last one carries on). */
+const isPattern = (spec) => !!spec && typeof spec === "object" && Array.isArray(spec.groups) && spec.groups.length > 0;
+/** Notes in bow number i (0-based) of a pattern spec. */
+const patternSize = (spec, i) => {
+  const lead = spec.lead || [];
+  return Math.max(1, i < lead.length ? lead[i] : spec.groups[(i - lead.length) % spec.groups.length]);
+};
+
 export const bowSpecFor = (bowing, li) => (Array.isArray(bowing) ? bowing[Math.min(li, bowing.length - 1)] : bowing) ?? null;
 
 /**
@@ -34,7 +46,8 @@ export function bowPlan(lines, bowing) {
       if (p.kind === "rest") { cur = null; return; }
       if (p.kind !== "note") { if (cur) cur.beats += step; return; } // "-": the bow keeps going
       const fresh = !cur || spec === "note" || (spec === "beat" && pi === 0)
-        || (typeof spec === "number" && cur.notes.length >= spec);
+        || (typeof spec === "number" && cur.notes.length >= spec)
+        || (isPattern(spec) && cur.notes.length >= patternSize(spec, bows.length - 1));
       if (fresh) { cur = { dir: bows.length % 2 ? "up" : "dn", notes: [], beats: 0 }; bows.push(cur); }
       cur.notes.push({ key: `${li}:${bi}:${ki}:${pi}`, idx: p.idx, oct: p.oct });
       cur.beats += step;
@@ -61,6 +74,12 @@ export function bowCaption({ spec, bows }) {
     const d = lens.size === 1 ? [...lens][0] : null;
     const long = d == null ? "" : d === 1 ? ", one beat long" : d === 0.5 ? ", half a beat long" : Number.isInteger(d) ? `, ${word(d)} beats long` : "";
     return `${head} — one note per bow${long}. Change bow on every note.`;
+  }
+  if (isPattern(spec)) {
+    const g = (k) => (k === 1 ? "1" : `${k} slurred`);
+    const lead = spec.lead?.length ? `${spec.lead.map((k) => (k === 1 ? "first note alone" : `first ${k} slurred`)).join(", ")}, then ` : "";
+    const cross = spec.lead?.length ? " The slurs cross the bar lines." : "";
+    return `${head} — ${lead}${spec.groups.map(g).join(" · ")}, again and again.${cross}`;
   }
   const sizes = bows.map((b) => b.notes.length);
   const freq = {};

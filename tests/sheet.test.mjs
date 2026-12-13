@@ -10,6 +10,7 @@ import { RESOURCE_GROUPS, SCORE_LINKS } from "../src/sheet/data/resources.js";
 import { COURSE } from "../src/sheet/data/course.js";
 import { TAALS } from "../src/audio/taals.js";
 import { bowPlan, bowCaption, staffBowMarks } from "../src/sheet/lib/bowing.js";
+import { convertWestern } from "../src/sheet/lib/westernInput.js";
 
 let failures = 0;
 const check = (name, cond, detail = "") => {
@@ -226,14 +227,42 @@ check("path has at least 7 levels, unique lesson ids", PATH.length >= 7 && new S
   check("per-line bowing array", bowPlan(lines, ["beat", "note"]).lines.map((l) => l.spec).join() === "beat,note");
   const badBow = EXERCISES.flatMap((e) => {
     const specs = [...(e.bowings || []).map((b) => b.bowing), ...(e.bowing != null ? [e.bowing] : [])].flatMap((b) => (Array.isArray(b) ? b : [b]));
-    const out = specs.filter((b) => !(b === "note" || b === "beat" || (Number.isInteger(b) && b > 0))).map((b) => `${e.id}: ${b}`);
+    const okPattern = (b) => b && typeof b === "object" && Array.isArray(b.groups) && b.groups.length > 0
+      && [...b.groups, ...(b.lead || [])].every((k) => Number.isInteger(k) && k > 0);
+    const out = specs.filter((b) => !(b === "note" || b === "beat" || (Number.isInteger(b) && b > 0) || okPattern(b))).map((b) => `${e.id}: ${JSON.stringify(b)}`);
     if ((e.bowing != null || e.bowings) && !e.lines) out.push(`${e.id}: bowing without lines`);
     if (e.bowings && e.bowings.some((b) => !b.label)) out.push(`${e.id}: bowing choice without a label`);
     return out;
   });
   check("exercise bowing specs valid", badBow.length === 0, badBow.join("; "));
+  // pattern bowings (the études' printed variations)
+  const bar8 = [parseLine("[S N] [S N] [S R] [G R] | [S N] [S N] [S P] [G P]")];
+  const v1 = bowPlan(bar8, { groups: [1, 1, 2, 1, 1, 2] });
+  check("bowing pattern: groups repeat each bar", v1.lines[0].bows.map((b) => b.notes.length).join() === "1,1,2,1,1,2,1,1,2,1,1,2");
+  check("bowing pattern: directions alternate", v1.lines[0].bows.every((b, i) => b.dir === (i % 2 ? "up" : "dn")));
+  const v7 = bowPlan(bar8, { lead: [1], groups: [2] });
+  check("bowing pattern: lead then pairs across the bar line", v7.lines[0].bows.map((b) => b.notes.length).join() === "1,2,2,2,2,2,2,2,1");
+  check("bowing pattern caption", bowCaption(v1.lines[0]) === "12 bows — 1 · 1 · 2 slurred · 1 · 1 · 2 slurred, again and again.", bowCaption(v1.lines[0]));
+  check("bowing pattern caption (lead)", /first note alone, then 2 slurred, again and again\. The slurs cross the bar lines\.$/.test(bowCaption(v7.lines[0])), bowCaption(v7.lines[0]));
   const rock = EXERCISES.find((e) => e.id === "ex-rocking");
   check("rocking: 8 bows a line", bowPlan(rock.lines.map(parseLine), rock.bowing).lines.every((l) => l.bows.length === 8));
+}
+
+// ---------- études written on the staff (ex.western) ----------
+{
+  const western = EXERCISES.filter((e) => e.western);
+  check("études on the staff exist", western.length >= 3, western.map((e) => e.id).join(" "));
+  for (const e of western) {
+    const c = convertWestern(e.western, e.sa);
+    check(`${e.id}: western source converts cleanly`, c.ok, JSON.stringify(c.errors));
+    const lines = c.sections[0]?.lines || [];
+    check(`${e.id}: lines = convertWestern(western)`, lines.length === e.lines.length && lines.every((l, i) => l === e.lines[i]),
+      lines.findIndex((l, i) => l !== e.lines[i]));
+    check(`${e.id}: western.sa matches the exercise's Sa`, e.western.sa === e.sa);
+    check(`${e.id}: whole bars of 4/4`, c.measures.every((m) => m.len === 4), c.measures.map((m) => m.len).join());
+  }
+  const bars = (id) => convertWestern(EXERCISES.find((e) => e.id === id).western, "C4").measures.length;
+  check("étude bar counts (as printed)", bars("ex-wohlfahrt-1") === 28 && bars("ex-wohlfahrt-2") === 27 && bars("ex-kayser-1") === 38);
 }
 
 console.log(failures ? `\n${failures} FAILURES` : "\nALL PASS");
