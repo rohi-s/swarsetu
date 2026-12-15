@@ -354,3 +354,55 @@ function shapeName(notes) {
   }
   return parts.length ? parts.join(", ") : "all whole steps";
 }
+
+// ---------------- key map + scale of the day (read from progress) ----------------
+
+/** Best clean BPM per exLog id: { id: bpm }. */
+const bestOf = (exLog = {}) => Object.fromEntries(Object.entries(exLog).map(([id, log]) => [id, (log || []).reduce((m, [, b]) => Math.max(m, b || 0), 0)]));
+/** A scale counts as solid once it's clean at this tempo (straight, one note per beat). */
+export const SOLID_BPM = 72;
+
+/**
+ * Your keys: for every Sa (by pitch class, so C♯ and D♭ are one row) and scale, the best clean
+ * BPM on any pattern/range. { rows: [{ tonic, pc, label, cells: { [scaleId]: bpm } }], started, solid }
+ */
+export function keyMap(exLog = {}) {
+  const best = bestOf(exLog);
+  const rows = TONICS.map((t) => { const p = parseTonic(t); return { tonic: t, pc: p.pc, label: p.label, cells: {} }; });
+  const byPc = new Map(rows.map((r) => [r.pc, r]));
+  for (const [id, bpm] of Object.entries(best)) {
+    const p = parseScaleId(id);
+    if (!p || !bpm) continue;
+    const row = byPc.get(parseTonic(p.tonic).pc);
+    row.cells[p.scale] = Math.max(row.cells[p.scale] || 0, bpm);
+  }
+  const all = rows.flatMap((r) => Object.values(r.cells));
+  return { rows, started: all.filter((b) => b > 0).length, solid: all.filter((b) => b >= SOLID_BPM).length };
+}
+
+/** Keys in the order a violinist meets them: open-string keys first, then minors, then flats. */
+export const SCALE_ROTATION = [
+  ["D", "major"], ["G", "major"], ["A", "major"], ["C", "major"],
+  ["A", "natural-minor"], ["E", "natural-minor"], ["D", "natural-minor"],
+  ["F", "major"], ["Bb", "major"], ["A", "harmonic-minor"], ["E", "major"],
+  ["D", "harmonic-minor"], ["Eb", "major"], ["A", "melodic-minor"], ["G", "natural-minor"], ["B", "natural-minor"],
+].map(([t, s]) => scaleId(t, s, "straight", 1));
+const DAY_PATTERNS = ["thirds", "threes", "fours", "arpeggio"];
+
+/**
+ * Today's scale: the first few keys in SCALE_ROTATION not yet solid take turns day by day
+ * (so a key you're working on comes back every few days); once all are solid, every key comes
+ * round with a new pattern. `day` = days since the epoch (local). → { id, kind: "new"|"climbing"|"review", best }
+ */
+export function scaleOfTheDay(exLog = {}, day = 0) {
+  const best = bestOf(exLog);
+  const open = SCALE_ROTATION.filter((id) => (best[id] || 0) < SOLID_BPM);
+  if (open.length) {
+    const id = open[mod(day, Math.min(3, open.length))];
+    return { id, kind: best[id] ? "climbing" : "new", best: best[id] || 0 };
+  }
+  const n = SCALE_ROTATION.length;
+  const base = parseScaleId(SCALE_ROTATION[mod(day, n)]);
+  const id = scaleId(base.tonic, base.scale, DAY_PATTERNS[mod(Math.floor(day / n), DAY_PATTERNS.length)], 1);
+  return { id, kind: "review", best: best[id] || 0 };
+}

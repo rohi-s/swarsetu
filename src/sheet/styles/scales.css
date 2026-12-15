@@ -21,3 +21,17 @@
   .hs-row { grid-template-columns: 22px 1fr; }
   .hs-shape { grid-column: 2; }
 }
+
+/* Your keys (KeyMapCard) */
+.km-wrap { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
+.km { border-collapse: separate; border-spacing: 3px; font-size: 12px; }
+.km th { font-weight: 700; color: var(--muted); padding: 0 4px; white-space: nowrap; }
+.km thead th { font-size: 11px; text-align: center; }
+.km tbody th { text-align: right; font-size: 13px; color: var(--text, inherit); }
+.km td { padding: 0; }
+.km-c { min-width: 52px; height: 30px; border-radius: 7px; border: 1px solid var(--line); background: var(--card-2); color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
+.km-c.l1 { background: color-mix(in srgb, var(--accent) 16%, var(--card-2)); color: inherit; }
+.km-c.l2 { background: color-mix(in srgb, var(--good, #22c55e) 30%, var(--card-2)); color: inherit; }
+.km-c.l3 { background: color-mix(in srgb, var(--good, #22c55e) 55%, var(--card-2)); color: inherit; }
+.km-c.cur { outline: 2px solid var(--accent); outline-offset: 1px; }
+.km-c:focus-visible { outline: 2px solid var(--accent); }

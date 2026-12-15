@@ -14,6 +14,7 @@ import { COURSE } from "../data/course.js";
 import { TRAINERS } from "../data/trainers.js";
 import { lessonReadiness } from "./readiness.js";
 import { lessonExtras } from "../data/extras.js";
+import { scaleOfTheDay } from "./scales.js";
 
 const SONG_MAP = new Map(allBuiltInSongs().map((x) => [x.id, x]));
 const DAY = 864e5;
@@ -174,11 +175,25 @@ const L = {
     lesson: "This lesson", review: "Keep it alive", piece: "Piece", earns: (t) => `Earns a day in “${t}”`,
     reviewFocus: "Once or twice, cleanly, at your best tempo.", aheadFocus: (b) => `Clean at ${b} BPM or faster — warm up a rung below.`,
     pieceFocus: [(t) => `Listen only for this lesson's skill — ${t}.`, () => "Record it, listen back, and play the worst bar five times slowly."],
+    scale: "Scale of the day",
+    scaleFocus: [
+      "Say each string's finger pattern out loud before you play on it.",
+      "Drone on: stop on Pa and high Sa — do they ring with the drone?",
+      "Eyes closed on the way down. Feel the shape, don't look for it.",
+      "Two notes per bow, then four — divide the bow evenly.",
+    ],
   },
   hi: {
     lesson: "Yeh lesson", review: "Purana yaad rakho", piece: "Piece", earns: (t) => `“${t}” mein ek din`,
     reviewFocus: "Ek-do baar, saaf, apne best tempo pe.", aheadFocus: (b) => `${b} BPM ya tez, saaf — pehle ek rung dheere warm-up.`,
     pieceFocus: [(t) => `Sirf is lesson ki cheez suno — ${t}.`, () => "Record karo, suno, aur sabse kamzor bar paanch baar dheere bajao."],
+    scale: "Aaj ka scale",
+    scaleFocus: [
+      "Har string pe bajane se pehle uska finger pattern zor se bolo.",
+      "Drone chalu: Pa aur upar ke Sa pe ruko — kya woh drone ke saath ghunjte hain?",
+      "Neeche aate waqt aankhein band. Shape mehsoos karo, dhoondho mat.",
+      "Ek bow mein do note, phir chaar — bow barabar baanto.",
+    ],
   },
 };
 
@@ -246,9 +261,20 @@ export function practiceLoop(l, s, recs = [], { lang = "en", now = Date.now() } 
     return { text: ex.title, label: ex.title, role: W.lesson, detail: `${bpmOf(ex)} BPM`, focus: f[H], to: `exercise/${ex.id}`, icon: f.rec ? "mic" : "target", min: 4, ...(f.rec ? { action: "record" } : {}) };
   };
 
+  // a scale round (Scale of the day) once you've reached the Scales level
+  const SCALES_FROM = ALL_LESSONS.findIndex((x) => x.levelId === "lv3");
+  const reachedScales = l.levelId !== "away" && SCALES_FROM >= 0 && ALL_LESSONS.findIndex((x) => x.id === l.id) >= SCALES_FROM;
+  const day = Math.floor((now - new Date(now).getTimezoneOffset() * 60000) / DAY);
+  const sod = reachedScales ? scaleOfTheDay(s.exLog, day) : null;
+  const sex = sod && exerciseById(sod.id);
+  const scaleRound = sex && !mains.some((m) => m.id === sex.id)
+    ? { text: sex.title, label: sex.title, role: W.scale, detail: `${bpmOf(sex)} BPM`, focus: W.scaleFocus[((day % W.scaleFocus.length) + W.scaleFocus.length) % W.scaleFocus.length], to: `exercise/${sex.id}`, icon: "target", min: 3 }
+    : null;
+
   const rv = [...reviews];
   const ah = [...aheads];
-  const between = ["review", "piece0", "ahead", "review", "piece1", "ahead"].map((p) => {
+  const between = ["review", "piece0", "ahead", scaleRound ? "scale" : "review", "piece1", "ahead"].map((p) => {
+    if (p === "scale") return scaleRound;
     if (p === "review") return rv.shift() || ah.shift() || null;
     if (p === "ahead") return ah.shift() || rv.shift() || null;
     return piece(p === "piece0" ? 0 : 1) || rv.shift() || ah.shift() || null;

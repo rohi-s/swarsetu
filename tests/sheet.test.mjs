@@ -11,7 +11,7 @@ import { COURSE } from "../src/sheet/data/course.js";
 import { TAALS } from "../src/audio/taals.js";
 import { bowPlan, bowCaption, staffBowMarks } from "../src/sheet/lib/bowing.js";
 import { convertWestern } from "../src/sheet/lib/westernInput.js";
-import { SCALES, PATTERNS, TONICS, scaleId, validCombo, buildScale, handShapes, bestTonic } from "../src/sheet/lib/scales.js";
+import { SCALES, PATTERNS, TONICS, scaleId, validCombo, buildScale, handShapes, bestTonic, keyMap, scaleOfTheDay, SCALE_ROTATION } from "../src/sheet/lib/scales.js";
 import { exerciseById } from "../src/sheet/data/exercises.js";
 
 let failures = 0;
@@ -117,7 +117,7 @@ for (const e of EXERCISES) {
 }
 
 for (const l of ALL_LESSONS) {
-  for (const id of l.exercises || []) check(`lesson ${l.id} → ${id}`, exIds.has(id));
+  for (const id of l.exercises || []) check(`lesson ${l.id} → ${id}`, exIds.has(id) || (id.startsWith("scale:") && !!exerciseById(id)));
   check(`lesson ${l.id} has steps`, l.steps.length >= 2);
 }
 
@@ -176,7 +176,9 @@ check("path has at least 7 levels, unique lesson ids", PATH.length >= 7 && new S
 // ---------- every lesson link points at something real; every exercise is placed in a lesson ----------
 {
   const songIds = new Set([...SONGS, ...FILM_SONGS].map((x) => x.id));
-  const exById = new Map(EXERCISES.map((e) => [e.id, e]));
+  const exMap = new Map(EXERCISES.map((e) => [e.id, e]));
+  // scale-studio ids ("scale:D:major:straight:1") resolve on demand, not from the library list
+  const exById = { has: (id) => exMap.has(id) || (String(id).startsWith("scale:") && !!exerciseById(id)), get: (id) => exMap.get(id) || (String(id).startsWith("scale:") ? exerciseById(id) : undefined) };
   const TRAINER_IDS = new Set(["notes", "rhythm", "sight", "swara", "intervals", "keys", "taal"]); // components/Trainers.jsx
   const VISUAL_IDS = new Set(VISUAL_META.map((v) => v.id)); // data/visuals.js (the scenes register against it)
   const TOOL_IDS = new Set(["metronome", "tanpura", "tuning", "fingerboard", "taals", "raags", "glossary"]);
@@ -304,6 +306,16 @@ check("path has at least 7 levels, unique lesson ids", PATH.length >= 7 && new S
   check("hand shape: A major, G string reaches back to G♯", /^1 reaches back to G♯/.test(shape("A", "major", "G")), shape("A", "major", "G"));
   check("hand shape: B♭ major, D string = low 1", /^low 1/.test(shape("Bb", "major", "D")), shape("Bb", "major", "D"));
   check("hand shapes: chromatic has none", handShapes("D", "chromatic") === null);
+  // key map + scale of the day
+  const km = keyMap({ "scale:D:major:straight:1": [[1, 72]], "scale:Cs:major:thirds:1": [[1, 50]], "scale:Db:natural-minor:straight:2": [[1, 60]], "ex-long-tones": [[1, 90]] });
+  check("key map: C♯ and D♭ share a row; best BPM per scale; other exercises ignored",
+    km.started === 3 && km.solid === 1 && km.rows.find((r) => r.tonic === "Db").cells.major === 50 && km.rows.find((r) => r.tonic === "D").cells.major === 72);
+  check("scale of the day: easy keys first, taking turns", ["scale:D:major:straight:1", "scale:G:major:straight:1", "scale:A:major:straight:1", "scale:D:major:straight:1"].every((id, d) => scaleOfTheDay({}, d).id === id));
+  check("scale of the day: a solid key drops out", scaleOfTheDay({ "scale:D:major:straight:1": [[1, 72]] }, 0).id === "scale:G:major:straight:1");
+  const allSolid = Object.fromEntries(SCALE_ROTATION.map((id) => [id, [[1, 80]]]));
+  const rev = scaleOfTheDay(allSolid, 3);
+  check("scale of the day: all solid → keys come round with a new pattern", rev.kind === "review" && !rev.id.endsWith(":straight:1") && !!exerciseById(rev.id), rev.id);
+  check("scale rotation: every key is a valid exercise", SCALE_ROTATION.every((id) => !!exerciseById(id)));
   const ex = exerciseById("scale:G:major:thirds:2");
   check("scale exercise resolves", ex && ex.sa === "G3" && ex.lines.length > 0 && ex.western.key === "G" && ex.bowings.length >= 2);
   check("invalid scale ids resolve to nothing", exerciseById("scale:H:major:straight:1") == null && exerciseById("scale:D:chromatic:thirds:1") == null);

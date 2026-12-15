@@ -16,7 +16,7 @@ import { NotationView, NotationPlayer, useParsed, BowSign } from "./Notation.jsx
 import { SongStaff, useStaffLabels, StaffLabelChips } from "./SongStaff.jsx";
 import { FollowBoard } from "./Fingers.jsx";
 import "../styles/scales.css";
-import { SCALES, PATTERNS, TONICS, parseTonic, scaleId, parseScaleId, validCombo, handShapes } from "../lib/scales.js";
+import { SCALES, PATTERNS, TONICS, parseTonic, scaleId, parseScaleId, validCombo, handShapes, keyMap, SOLID_BPM } from "../lib/scales.js";
 
 export const exState = (ex, s) => {
   const log = s.exLog[ex.id] || [];
@@ -319,6 +319,52 @@ function ScalePicker({ ex }) {
   );
 }
 
+/** Every Sa × scale you've played, coloured by your best clean BPM; tap a cell to go there. */
+function KeyMapCard({ ex }) {
+  const s = useStore();
+  const p = parseScaleId(ex.id);
+  const here = parseTonic(p.tonic).pc;
+  const [group, setGroup] = useState(() => (ex.scale.sc.group === "thaat" ? "thaat" : "western"));
+  const map = useMemo(() => keyMap(s.exLog), [s.exLog]);
+  const cols = SCALES.filter((x) => x.group === group && x.id !== "chromatic");
+  const short = { major: "Major", "natural-minor": "Natural", "harmonic-minor": "Harmonic", "melodic-minor": "Melodic" };
+  const lvl = (b) => (!b ? 0 : b < SOLID_BPM ? 1 : b < 96 ? 2 : 3);
+  const open = (tonic, scale) => {
+    const pattern = validCombo(scale, p.pattern, p.octaves) ? p.pattern : "straight";
+    go(`exercise/${scaleId(tonic, scale, pattern, p.octaves)}`, { replace: true });
+  };
+  return (
+    <div className="card stack-sm">
+      <div className="card-title"><Icon name="grid" size={18} /><h3 className="h3">Your keys</h3>
+        <span className="small muted grow" style={{ textAlign: "right" }}>{map.solid} solid · {map.started} started</span></div>
+      <Seg value={group} onChange={setGroup} options={[["western", "Major & minor"], ["thaat", "Thaats"]]} />
+      <div className="km-wrap" data-drag-scroll>
+        <table className="km">
+          <thead><tr><th />{cols.map((c) => <th key={c.id}>{short[c.id] || c.name}</th>)}</tr></thead>
+          <tbody>
+            {map.rows.map((r) => (
+              <tr key={r.tonic}>
+                <th>{r.label}</th>
+                {cols.map((c) => {
+                  const b = r.cells[c.id] || 0;
+                  const cur = r.pc === here && c.id === p.scale;
+                  return (
+                    <td key={c.id}>
+                      <button className={`km-c l${lvl(b)} ${cur ? "cur" : ""}`} onClick={() => open(r.tonic, c.id)}
+                        aria-label={`${r.label} ${c.name}${b ? `, best ${b} BPM` : ", not started"}`}>{b || "·"}</button>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="small muted" style={{ margin: 0 }}>Best clean BPM on any pattern. Solid = clean at {SOLID_BPM}+. Tap a key to practise it.</p>
+    </div>
+  );
+}
+
 /** Which fingers play which notes on each string, and where they touch (first position, G D A E). */
 function HandShapes({ ex }) {
   const p = parseScaleId(ex.id);
@@ -419,6 +465,7 @@ export function ExercisePage({ id }) {
       {ex.scale && <HandShapes ex={ex} />}
       <Ladder ex={ex} />
       <ProgressCard ex={ex} />
+      {ex.scale && <KeyMapCard ex={ex} />}
 
       {ex.lines ? (
         <NotationPlayer parsed={parsed} saName={saName} defaultBpm={st.current} taalId={ex.taal} accDefault="click"

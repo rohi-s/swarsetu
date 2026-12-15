@@ -3,7 +3,7 @@
 // Pure apart from the storage object passed in, so node tests can use a fake.
 
 import { SONGS, FILM_SONGS } from "../data/songs.js";
-import { EXERCISES } from "../data/exercises.js";
+import { EXERCISES, exerciseById } from "../data/exercises.js";
 import { songVersions, findSongBase } from "./sheets.js";
 
 export const SHELF_KEY = "violin-sheet.books.v1";
@@ -150,7 +150,7 @@ export function filterCatalog(list, f = {}) {
 /** A book item → its song/exercise (null when it no longer exists, e.g. a deleted custom song). */
 export function resolveItem(it, s) {
   if (it.kind === "exercise") {
-    const ex = EXERCISES.find((e) => e.id === it.id);
+    const ex = exerciseById(it.id);
     return ex ? { kind: "exercise", ex, title: ex.title } : null;
   }
   const base = findSongBase(it.id, s);

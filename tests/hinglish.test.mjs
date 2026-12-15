@@ -89,6 +89,13 @@ if (!ONLY.length) {
     check("loop: Hinglish focus", practiceLoop(bc, today, [], { lang: "hi", now })[0].focus.startsWith("Sirf neeche"));
     check("loop: ids are unique", new Set(loop.map((x) => x.id)).size === loop.length);
     check("loop: nothing to loop in a lesson with no exercises or pieces", practiceLoop({ id: "x", levelId: "lv0", ready: [] }, today, []).length === 0);
+    // the scale round (Scale of the day) joins once the path reaches the Scales level
+    check("loop: no scale round before the Scales level", !loop.some((x) => x.to?.startsWith("exercise/scale:")));
+    const sl = lessons.find((x) => x.id === "l3-slurs");
+    const slLoop = practiceLoop(sl, { done: {}, exBpm: {}, trainers: {}, exLog: {} }, [], { now });
+    const sr = slLoop.filter((x) => x.role === "Scale of the day");
+    check("loop: a Scales-level lesson gets one scale round", sr.length === 1 && sr[0].to === "exercise/scale:D:major:straight:1" || sr.length === 1 && /^exercise\/scale:/.test(sr[0].to), slLoop.map((x) => x.role).join(" | "));
+    check("loop: scale round in Hinglish", practiceLoop(sl, { done: {}, exBpm: {}, trainers: {}, exLog: {} }, [], { now, lang: "hi" }).some((x) => x.role === "Aaj ka scale"));
     // a take check in another lesson opens that lesson (a take recorded here would be filed under this one)
     const cr = lessons.find((x) => x.id === "ls-crossings");
     const ahead = { done: { "ex-string-crossing": 1 }, exBpm: {}, trainers: {}, exLog: { "ex-string-crossing": [[now - DAY, 72], [now, 72]], "ex-rocking": [[now, 60]] } };

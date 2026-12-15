@@ -7,7 +7,8 @@ import { useRecordings } from "../lib/recordings.js";
 import { useHubStatus } from "../lib/hub.js";
 import { openRecorder } from "../lib/recordCtx.js";
 import { ALL_LESSONS, AWAY_LESSONS, lessonSongs, currentLesson } from "../data/lessons.js";
-import { EXERCISES } from "../data/exercises.js";
+import { EXERCISES, exerciseById } from "../data/exercises.js";
+import { scaleOfTheDay } from "../lib/scales.js";
 import { SONGS, FILM_SONGS } from "../data/songs.js";
 import { COURSE } from "../data/course.js";
 import { PRACTICE_TIPS } from "../data/reference.js";
@@ -92,7 +93,8 @@ export function stepKind(step) {
 }
 
 const lessonIdx = (id) => ALL_LESSONS.findIndex((l) => l.id === id);
-const lessonExercises = (l) => (l?.exercises || []).map((id) => exById.get(id)).filter(Boolean);
+const lessonExercises = (l) => (l?.exercises || []).map((id) => exById.get(id) || exerciseById(id)).filter(Boolean);
+const SCALES_FROM = ALL_LESSONS.findIndex((l) => l.levelId === "lv3"); // the Scales level
 
 /** The lesson to work on: the first one not done, from the welcome's starting point on. */
 export { currentLesson }; // lives in data/lessons.js so Path and Today agree
@@ -113,9 +115,18 @@ export function routineContext(s) {
   const climbing = (list) => list.filter((e) => s.exBpm[e.id]).sort(byRecent(s))[0];
   const exercise = climbing(here) || here[0] || climbing(open) || open[0] || null;
 
-  // scale / alankar of the day: rotates through every scale met so far (mastered ones too)
-  const scales = uniq(upto.flatMap(lessonExercises)).filter((e) => SCALE_RE.test(e.title) && e.id !== exercise?.id);
-  const scale = scales.length ? scales[dayNum() % scales.length] : null;
+  // scale of the day: from the Scales level on, the Scale studio's rotation (lib/scales.js — keys not
+  // yet solid take turns, easy ones first; the practice loop's scale round picks the same one);
+  // before that, every scale / alankar met so far takes a turn
+  let scale = null;
+  if (SCALES_FROM >= 0 && ci >= SCALES_FROM) {
+    const sod = exerciseById(scaleOfTheDay(s.exLog, dayNum()).id);
+    if (sod && sod.id !== exercise?.id) scale = sod;
+  }
+  if (!scale) {
+    const scales = uniq(upto.flatMap(lessonExercises)).filter((e) => SCALE_RE.test(e.title) && e.id !== exercise?.id);
+    scale = scales.length ? scales[dayNum() % scales.length] : null;
+  }
 
   // song: one you're working on, else the lesson's, else (too early to play one) one to listen to
   const working = songsAll.filter((x) => !s.done[x.id] && (s.fav[x.id] || s.lastOpened[x.id])).sort(byRecent(s))[0];
