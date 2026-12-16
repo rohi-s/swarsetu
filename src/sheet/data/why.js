@@ -8,5 +8,6 @@ import cb from "./why/chapters-beginner.js";
 import ci from "./why/chapters-intermediate.js";
 import ca from "./why/chapters-advanced.js";
 import rg from "./why/raags.js";
+import th from "./why/thaats.js";
 
-export const WHY = { ...la, ...lb, ...lc, ...rg, ...cb, ...ci, ...ca };
+export const WHY = { ...la, ...lb, ...lc, ...rg, ...th, ...cb, ...ci, ...ca };

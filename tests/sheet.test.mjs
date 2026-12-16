@@ -316,6 +316,17 @@ check("path has at least 7 levels, unique lesson ids", PATH.length >= 7 && new S
   const rev = scaleOfTheDay(allSolid, 3);
   check("scale of the day: all solid → keys come round with a new pattern", rev.kind === "review" && !rev.id.endsWith(":straight:1") && !!exerciseById(rev.id), rev.id);
   check("scale rotation: every key is a valid exercise", SCALE_ROTATION.every((id) => !!exerciseById(id)));
+  // thaat lessons (data/thaatLessons.js): all ten, each just before its raag, in the raag levels only
+  const ids = ALL_LESSONS.map((l) => l.id);
+  const thaatLs = ALL_LESSONS.filter((l) => l.id.startsWith("lt-"));
+  check("thaat lessons: all ten", thaatLs.length === 10 && new Set(thaatLs.map((l) => l.id)).size === 10, thaatLs.map((l) => l.id).join(" "));
+  const before = { "lt-bilawal": "lr-bhoopali", "lt-kalyan": "lr-yaman", "lt-kafi": "lr-kafi", "lt-khamaj": "lr-khamaj", "lt-bhairav": "lr-bhairav", "lt-bhairavi": "lr-bhairavi", "lt-todi": "lr-todi" };
+  check("thaat lessons: each comes right before its first raag", Object.entries(before).every(([t, r]) => ids.indexOf(r) === ids.indexOf(t) + 1),
+    Object.entries(before).filter(([t, r]) => ids.indexOf(r) !== ids.indexOf(t) + 1).join(" "));
+  check("thaat lessons: only inside the raag levels", thaatLs.every((l) => l.levelId === "lh-raags" || l.levelId === "lh-raags-2"), thaatLs.map((l) => l.levelId).join(" "));
+  check("thaat lessons: no raag before the raag levels", ALL_LESSONS.slice(0, ids.indexOf("lt-bilawal")).every((l) => !l.id.startsWith("lr-")));
+  check("thaat lessons: exercises are that thaat in D and G", thaatLs.every((l) => l.exercises.every((id) => exerciseById(id)?.scale?.sc.id === l.id.slice(3))));
+  check("thaat lessons: Bhairav's hand shape on the D string has the wide gap", /a step and a half apart/.test(thaatLs.find((l) => l.id === "lt-bhairav").steps[2]));
   const ex = exerciseById("scale:G:major:thirds:2");
   check("scale exercise resolves", ex && ex.sa === "G3" && ex.lines.length > 0 && ex.western.key === "G" && ex.bowings.length >= 2);
   check("invalid scale ids resolve to nothing", exerciseById("scale:H:major:straight:1") == null && exerciseById("scale:D:chromatic:thirds:1") == null);

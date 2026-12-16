@@ -7,5 +7,6 @@ import cb from "./chapters-beginner.js";
 import ci from "./chapters-intermediate.js";
 import ca from "./chapters-advanced.js";
 import rg from "./raags.js";
+import th from "./thaats.js";
 
-export const HI = { ...la, ...lb, ...lc, ...rg, ...cb, ...ci, ...ca };
+export const HI = { ...la, ...lb, ...lc, ...rg, ...th, ...cb, ...ci, ...ca };

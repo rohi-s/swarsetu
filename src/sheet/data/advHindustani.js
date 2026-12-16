@@ -15,6 +15,7 @@
 
 import { yt } from "./links.js";
 import { RAAG_LESSONS_FIRST, RAAG_LESSONS_MORE } from "./raagLessons.js";
+import { withThaats } from "./thaatLessons.js";
 
 // ============================================================================
 // Lessons
@@ -543,9 +544,10 @@ const RAAG_LESSONS = [
 // Raags come later and one at a time (user, 2026-11-25): clean sound, positions and vibrato first, then
 // one raag per lesson (data/raagLessons.js); Laya & Taal follows the first raags.
 export const LEVELS = [
-  { after: "lv5", level: { id: "lh-raags", title: "Raags, one at a time", subtitle: "Six raags, two or three weeks each", hue: 48, lessons: RAAG_LESSONS_FIRST } },
+  // each thaat (data/thaatLessons.js) comes just before the first raag built on it
+  { after: "lv5", level: { id: "lh-raags", title: "Raags, one at a time", subtitle: "Six raags, each after its thaat", hue: 48, lessons: withThaats(RAAG_LESSONS_FIRST, "first") } },
   { after: "lh-raags", level: { id: "lh-laya", title: "Laya & Taal", subtitle: "Theka, layakari, tihai", hue: 300, lessons: LAYA_LESSONS } },
-  { after: "lv6", level: { id: "lh-raags-2", title: "More raags", subtitle: "Six more, still one at a time", hue: 60, lessons: RAAG_LESSONS_MORE } },
+  { after: "lv6", level: { id: "lh-raags-2", title: "More raags", subtitle: "Six more, and the last thaats", hue: 60, lessons: withThaats(RAAG_LESSONS_MORE, "more") } },
   { after: "lv7", level: { id: "lh-raag", title: "Raag & performance", subtitle: "Alaap to tihai, and playing with others", hue: 75, lessons: RAAG_LESSONS } },
 ];
 
