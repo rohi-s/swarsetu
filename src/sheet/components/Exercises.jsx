@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useStore, setDone, setExBpm, logExRung, touch, setNote } from "../lib/store.js";
+import { useStore, setDone, setExBpm, logExRung, touch, setNote, setExSa } from "../lib/store.js";
 import { go, goBack } from "../lib/session.js";
 import { FromBar } from "./Flow.jsx";
 import { BookletButton } from "./BookletAdd.jsx";
@@ -9,13 +9,14 @@ import { CompareSheet } from "./Library.jsx";
 import { getCtx } from "../lib/audio.js";
 import { TaalScheduler } from "../../audio/scheduler.js";
 import { TAALS } from "../../audio/taals.js";
-import { EXERCISES, LEVELS, FOCUS, exerciseById } from "../data/exercises.js";
+import { EXERCISES, LEVELS, FOCUS, exerciseById, exSaName, exMovable } from "../data/exercises.js";
 import { midiToHz, nameToMidi } from "../lib/notation.js";
 import { Icon, Tag, Chips, Check, PageHead, LinkList, Stepper, Seg, NotFound, confetti, toast, haptic, prefersReducedMotion } from "./ui.jsx";
 import { NotationView, NotationPlayer, useParsed, BowSign } from "./Notation.jsx";
 import { SongStaff, useStaffLabels, StaffLabelChips } from "./SongStaff.jsx";
 import { FollowBoard } from "./Fingers.jsx";
 import "../styles/scales.css";
+import { SaPicker } from "./SaPicker.jsx";
 import { SCALES, PATTERNS, TONICS, parseTonic, scaleId, parseScaleId, validCombo, handShapes, keyMap, SOLID_BPM } from "../lib/scales.js";
 
 export const exState = (ex, s) => {
@@ -262,6 +263,7 @@ function ProgressCard({ ex }) {
 }
 
 // ---------------- scale studio (lib/scales.js) ----------------
+const prettySa = (n) => String(n || "").replace(/\d/, "").replace("#", "♯").replace(/^([A-G])b$/, "$1♭");
 const SCALE_PREF = "violin-sheet.scale.v1";
 export const DEFAULT_SCALE = "scale:D:major:straight:1";
 export function lastScaleId() {
@@ -416,7 +418,7 @@ export function ExercisePage({ id }) {
   const sections = useMemo(() => (ex?.lines ? [{ name: "", lines: ex.lines, ...(ex.western ? { western: ex.western } : {}) }] : []), [ex]);
   const parsed = useParsed(sections);
   const st = ex ? exState(ex, s) : null;
-  const saName = ex?.sa || s.settings.saName;
+  const saName = exSaName(ex, s);
   useRecordContext(ex ? { linkedId: ex.id, linkedKind: "exercise", linkedTitle: ex.title, bpm: st.current, taalId: ex.taal, sa: saName } : null);
   useEffect(() => { if (ex) touch(ex.id); }, [id]);
   if (!ex) return <NotFound what="exercise" onBack={() => goBack("exercises")} backLabel="All exercises" onHome={() => go("today")} />;
@@ -437,9 +439,16 @@ export function ExercisePage({ id }) {
       {ex.lines && fingers && <FollowBoard parsed={parsed} saName={saName} active={active} />}
       {ex.lines && (
         <div className="card">
-          <div className="row between" style={{ marginBottom: 10 }}>
+          <div className="row between wrap" style={{ marginBottom: 10, gap: 8 }}>
             <h3 className="h3">{ex.western ? "Music" : "Pattern"}</h3>
-            <span className="small muted">Sa = {saName.replace(/\d/, "").replace("#", "♯").replace(/^([A-G])b$/, "$1♭")}{ex.sa ? " (this exercise's key)" : ""}</span>
+            {exMovable(ex) ? (
+              <div className="row small muted ex-sa" style={{ gap: 6 }}>
+                Sa <SaPicker value={saName} onChange={(v) => setExSa(ex.id, v)} />
+                {s.exSa?.[ex.id] && <button className="chip" onClick={() => setExSa(ex.id, null)} title="Back to the Sa set in Settings">Back to my Sa · {prettySa(s.settings.saName)}</button>}
+              </div>
+            ) : (
+              <span className="small muted">Sa = {prettySa(saName)}{ex.sa ? " (this exercise's key)" : ""}</span>
+            )}
           </div>
           <div className="chip-row" style={{ marginBottom: 8 }}>
             <button className={`chip ${view === "sargam" ? "on" : ""}`} onClick={() => setView("sargam")}>Sargam</button>

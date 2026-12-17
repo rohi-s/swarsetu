@@ -11,7 +11,7 @@
 // A reset sets `resetAt`; anything last changed before it is dropped
 // everywhere (settings excepted — a reset keeps them).
 
-export const MAP_FIELDS = ["done", "exBpm", "fav", "notes", "songEdits", "songSa", "songVersions", "lastOpened", "trainers", "settings"];
+export const MAP_FIELDS = ["done", "exBpm", "fav", "notes", "songEdits", "songSa", "exSa", "songVersions", "lastOpened", "trainers", "settings"];
 export const WHOLE_FIELDS = ["routineSteps", "quiz"];
 const KEEP_ON_RESET = new Set(["settings"]);
 

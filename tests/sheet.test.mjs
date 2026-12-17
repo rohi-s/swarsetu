@@ -12,7 +12,7 @@ import { TAALS } from "../src/audio/taals.js";
 import { bowPlan, bowCaption, staffBowMarks } from "../src/sheet/lib/bowing.js";
 import { convertWestern } from "../src/sheet/lib/westernInput.js";
 import { SCALES, PATTERNS, TONICS, scaleId, validCombo, buildScale, handShapes, bestTonic, keyMap, scaleOfTheDay, SCALE_ROTATION } from "../src/sheet/lib/scales.js";
-import { exerciseById } from "../src/sheet/data/exercises.js";
+import { exerciseById, exSaName, exMovable } from "../src/sheet/data/exercises.js";
 
 let failures = 0;
 const check = (name, cond, detail = "") => {
@@ -327,6 +327,15 @@ check("path has at least 7 levels, unique lesson ids", PATH.length >= 7 && new S
   check("thaat lessons: no raag before the raag levels", ALL_LESSONS.slice(0, ids.indexOf("lt-bilawal")).every((l) => !l.id.startsWith("lr-")));
   check("thaat lessons: exercises are that thaat in D and G", thaatLs.every((l) => l.exercises.every((id) => exerciseById(id)?.scale?.sc.id === l.id.slice(3))));
   check("thaat lessons: Bhairav's hand shape on the D string has the wide gap", /a step and a half apart/.test(thaatLs.find((l) => l.id === "lt-bhairav").steps[2]));
+  // an exercise's own Sa (Sa picker): only key-free exercises move
+  const alankar = EXERCISES.find((e) => e.id === "ex-return-turns");
+  const fixed = EXERCISES.find((e) => e.id === "ex-g-major-2oct");
+  const etude = EXERCISES.find((e) => e.id === "ex-wohlfahrt-1");
+  const stSa = { settings: { saName: "D4" }, exSa: { "ex-return-turns": "G4", "ex-g-major-2oct": "C4", "ex-wohlfahrt-1": "A4" } };
+  check("Sa picker: alankars move; fixed-key scales, études and studio scales don't",
+    exMovable(alankar) && !exMovable(fixed) && !exMovable(etude) && !exMovable(exerciseById("scale:D:major:straight:1")));
+  check("Sa picker: own key > picked Sa > app Sa",
+    exSaName(alankar, stSa) === "G4" && exSaName(fixed, stSa) === "G3" && exSaName(etude, stSa) === "C4" && exSaName(alankar, { settings: { saName: "E4" } }) === "E4");
   const ex = exerciseById("scale:G:major:thirds:2");
   check("scale exercise resolves", ex && ex.sa === "G3" && ex.lines.length > 0 && ex.western.key === "G" && ex.bowings.length >= 2);
   check("invalid scale ids resolve to nothing", exerciseById("scale:H:major:straight:1") == null && exerciseById("scale:D:chromatic:thirds:1") == null);

@@ -9,7 +9,7 @@ import { go } from "../lib/session.js";
 import { swaraToWestern } from "../lib/notation.js";
 import { PATH, ALL_LESSONS } from "../data/lessons.js";
 import { Icon, Portal, useDialogFocus } from "./ui.jsx";
-import { SaPicker } from "./Songs.jsx";
+import { SaPicker } from "./SaPicker.jsx";
 
 export const LEVELS = [
   { id: "new", title: "New to the violin", text: "Never played, or it has just come out of its case.", level: "lv0", icon: "sparkle" },

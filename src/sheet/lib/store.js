@@ -46,6 +46,7 @@ export const DEFAULT_STATE = {
   songVersions: {},  // versionId → { id, songId, name, sections, sa?, bpm?, taal?, createdAt } extra notations of a song
   customSongs: [],   // user-added songs
   songSa: {},        // songId → transposed Sa name
+  exSa: {},          // exerciseId → its own Sa (key-free exercises only; unset = the app's Sa)
   practice: {},      // dayKey → seconds practiced (derived: sum of practiceDev over devices)
   practiceDev: {},   // deviceId → dayKey → [seconds, lastUpdated] (synced per device)
   routine: {},       // dayKey → { stepId: true }
@@ -216,6 +217,12 @@ export function clearSongEdit(id) {
   set({ songEdits });
 }
 export const setSongSa = (id, saName) => set({ songSa: { ...state.songSa, [id]: saName } });
+/** An exercise's own Sa; null = back to the app's Sa. */
+export const setExSa = (id, saName) => {
+  const next = { ...state.exSa };
+  if (saName) next[id] = saName; else delete next[id];
+  set({ exSa: next });
+};
 
 /** Add or update one notation version of a song (built-in or custom). */
 export function saveSongVersion(v) {

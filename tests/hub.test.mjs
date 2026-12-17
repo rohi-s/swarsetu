@@ -147,7 +147,7 @@ try {
 // ---------- progress sync (pure) ----------
 {
   const { stampChanges, toDoc, mergeDocs, applyDoc, practiceTotals, emptyDoc } = await import("../src/sheet/lib/progressSync.js");
-  const DEF = { done: {}, exBpm: {}, fav: {}, notes: {}, songEdits: {}, songSa: {}, lastOpened: {}, trainers: {}, settings: { saName: "D4", theme: "auto" },
+  const DEF = { done: {}, exBpm: {}, fav: {}, notes: {}, songEdits: {}, songSa: {}, exSa: {}, lastOpened: {}, trainers: {}, settings: { saName: "D4", theme: "auto" },
     routine: {}, routineSteps: [{ id: "warm", text: "Warm-up", min: 5 }], quiz: { answered: 0 }, customSongs: [], exLog: {}, practiceDev: {}, _clock: {}, resetAt: 0 };
   const edit = (st, patch, now) => ({ ...st, ...patch, _clock: stampChanges(st, { ...st, ...patch }, st._clock, now) });
   const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -171,6 +171,13 @@ try {
   check("merge: un-tick travels, other ticks kept", eq(Object.keys(m.done).sort(), ["l2", "l3"]), JSON.stringify(m.done));
   check("merge: newer BPM wins", m.exBpm.ex1 === 80);
   check("merge: settings change travels", m.settings.saName === "C4" && m.settings.theme === "auto");
+
+  // an exercise's own Sa (exSa) syncs per exercise, newest wins, and "back to my Sa" (delete) travels
+  let SA = edit(DEF, { exSa: { "ex-alankar": "G4", "ex-thirds": "A4" } }, 1000);
+  let SB = edit(DEF, { exSa: { "ex-alankar": "C4" } }, 2000);
+  SA = edit(SA, { exSa: { "ex-alankar": "G4" } }, 3000); // A goes back to its own Sa for ex-thirds
+  const sm = applyDoc(DEF, mergeDocs(toDoc(SA), toDoc(SB)), DEF);
+  check("merge: exercise Sa — newest per exercise wins, a reset travels", sm.exSa["ex-alankar"] === "C4" && !("ex-thirds" in sm.exSa), JSON.stringify(sm.exSa));
 
   // pre-sync data (no clocks) on both sides: union, nothing lost
   const legacy = mergeDocs(toDoc({ ...DEF, done: { a: 1 } }), toDoc({ ...DEF, done: { b: 2 } }));

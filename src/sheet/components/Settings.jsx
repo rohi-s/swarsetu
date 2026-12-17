@@ -3,7 +3,7 @@ import { useStore, setSetting, exportProgress, importProgress, resetProgress } f
 import { storageInfo, requestPersist } from "../lib/recordings.js";
 import { swaraToWestern } from "../lib/notation.js";
 import { Sheet, Seg, Stepper, Icon, toast } from "./ui.jsx";
-import { SaPicker } from "./Songs.jsx";
+import { SaPicker } from "./SaPicker.jsx";
 import { SyncPanel } from "./Sync.jsx";
 import { VolumeSlider, VolumeNote } from "./Volume.jsx";
 

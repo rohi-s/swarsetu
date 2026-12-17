@@ -765,4 +765,9 @@ export function scaleExercise(id) {
   return ex || null;
 }
 
+/** Can the learner move this exercise to another Sa? (Not études / fixed-key scales / studio scales.) */
+export const exMovable = (ex) => !!ex && !ex.sa && !ex.western && !ex.scale;
+/** The Sa an exercise plays in: its own key, else the Sa picked for it, else the app's Sa. */
+export const exSaName = (ex, s) => ex?.sa || (exMovable(ex) && s?.exSa?.[ex.id]) || s?.settings?.saName || "D4";
+
 export const exerciseById = (id) => (String(id).startsWith("scale:") ? scaleExercise(id) : EXERCISES.find((e) => e.id === id));

@@ -15,7 +15,7 @@ import { swaraToWestern } from "../lib/notation.js";
 import { TUNING_INFO } from "../lib/fingering.js";
 import { TAALS, TAAL_IDS, isVibhagStart, vibhagOf } from "../../audio/taals.js";
 import { CATEGORIES } from "../data/songs.js";
-import { exerciseById, LEVELS } from "../data/exercises.js";
+import { exerciseById, exSaName, LEVELS } from "../data/exercises.js";
 import { raagById } from "../data/reference.js";
 import {
   loadShelf, saveShelf, currentBook, patchBook, addBook, removeBook, duplicateBook, newBook, uniqueTitle,
@@ -129,7 +129,7 @@ function ExerciseSheet({ id, opts, first = true }) {
   const ex = exerciseById(id);
   const sections = useMemo(() => (ex?.lines ? [{ name: "", lines: ex.lines, ...(ex.western ? { western: ex.western } : {}) }] : []), [ex]);
   if (!ex) return <p>Exercise not found.</p>;
-  const sa = ex.sa || s.settings.saName;
+  const sa = exSaName(ex, s);
   const taal = TAALS[ex.taal];
   const song = { title: ex.title, sa, taal: ex.taal, category: ex.meter ? "Raag composition" : "Exercise" };
   const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -578,9 +578,9 @@ function bookletContent({ kind, id, sub, opts, s, book, shelf, setShelf }) {
     if (!ex) return { title: "Exercise not found", sub: "", kicker: "", chunks: one(<p>Exercise not found.</p>), padFlows, info: [] };
     const taal = TAALS[ex.taal];
     return {
-      ...extra(ex.sa), kicker: "Exercise", title: ex.title, sub: [ex.level && ex.level[0].toUpperCase() + ex.level.slice(1), ex.focus?.join(", ")].filter(Boolean).join(" · "),
+      ...extra(exSaName(ex, s)), kicker: "Exercise", title: ex.title, sub: [ex.level && ex.level[0].toUpperCase() + ex.level.slice(1), ex.focus?.join(", ")].filter(Boolean).join(" · "),
       chunks: [{ id: "ex", title: ex.title, arts: [{ key: ex.id, el: <ExerciseSheet id={id} opts={opts} /> }] }], padFlows,
-      info: [`Sa = ${saOf(ex.sa)} · tuning ${tuning}`, taal && `${taal.name} · ${taal.matras} matras`, ex.ladder?.length && `BPM ladder ${ex.ladder[0]}–${ex.ladder[ex.ladder.length - 1]}`],
+      info: [`Sa = ${saOf(exSaName(ex, s))} · tuning ${tuning}`, taal && `${taal.name} · ${taal.matras} matras`, ex.ladder?.length && `BPM ladder ${ex.ladder[0]}–${ex.ladder[ex.ladder.length - 1]}`],
     };
   }
   if (kind === "blank") {

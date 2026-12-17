@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { SaPicker } from "./SaPicker.jsx";
 import { useStore, setDone, toggleFav, touch, setNote, setSongEdit, clearSongEdit, setSongSa, saveCustomSong, deleteCustomSong, saveSongVersion, deleteSongVersion } from "../lib/store.js";
 import { resolveSong, songVersions, defaultVersionId, toText, fromText, newVersionId, sheetFile, readSheetFile, sheetText } from "../lib/sheets.js";
 import { go, goBack, returnTo, rewind, useFrom } from "../lib/session.js";
@@ -100,26 +101,7 @@ export function SongsPage() {
   );
 }
 
-// Key-friendly spellings so Sa = A♭ spells its scale with flats (B♭ C D♭…), not G♯ B♯ C♯.
-const SA_CHOICES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
-const ENHARMONIC = { Db: "C#", "D#": "Eb", Gb: "F#", "G#": "Ab", "A#": "Bb" };
-
-function SaPicker({ value, onChange }) {
-  const m = /^([A-G](?:#|b)?)(\d)$/.exec(value) || [];
-  const note = ENHARMONIC[m[1]] || m[1] || "D";
-  const oct = m[2] || "4";
-  return (
-    <div className="row" style={{ gap: 6 }}>
-      <select value={note} onChange={(e) => onChange(`${e.target.value}${oct}`)} style={{ width: 80 }}>
-        {SA_CHOICES.map((n) => <option key={n} value={n}>{n.replace("#", "♯").replace(/^([A-G])b$/, "$1♭")}</option>)}
-      </select>
-      <select value={oct} onChange={(e) => onChange(`${note}${e.target.value}`)} style={{ width: 64 }}>
-        {[3, 4, 5].map((o) => <option key={o} value={o}>{o}</option>)}
-      </select>
-    </div>
-  );
-}
-export { SaPicker };
+export { SaPicker }; // older imports
 
 function downloadJson(obj, name) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], { type: "application/json" }));

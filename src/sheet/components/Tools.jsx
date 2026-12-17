@@ -12,7 +12,7 @@ import { RAAGS, GLOSSARY } from "../data/reference.js";
 import { FILM_SONGS, SONGS } from "../data/songs.js";
 import { EXERCISES } from "../data/exercises.js";
 import { Icon, Seg, Stepper, PageHead, Tag, Chips, Portal } from "./ui.jsx";
-import { SaPicker } from "./Songs.jsx";
+import { SaPicker } from "./SaPicker.jsx";
 import { TunerCard } from "./Listen.jsx";
 
 /** Tools tabs: [route id, icon, label] (Path's lesson tool buttons use the same list). */
