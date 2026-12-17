@@ -13,6 +13,9 @@ import { bowPlan, bowCaption, staffBowMarks } from "../src/sheet/lib/bowing.js";
 import { convertWestern } from "../src/sheet/lib/westernInput.js";
 import { SCALES, PATTERNS, TONICS, scaleId, validCombo, buildScale, handShapes, bestTonic, keyMap, scaleOfTheDay, SCALE_ROTATION } from "../src/sheet/lib/scales.js";
 import { exerciseById, exSaName, exMovable } from "../src/sheet/data/exercises.js";
+import { SCALE_EAR_LEVELS, EAR_SCALES, questionNotes, whatToHear, gradeBuild, nameOfBuild, pickSteps, pickSa, violinTargets, earLabel } from "../src/sheet/lib/scaleEar.js";
+import { TRAINERS } from "../src/sheet/data/trainers.js";
+import { evalCheck } from "../src/sheet/lib/readiness.js";
 
 let failures = 0;
 const check = (name, cond, detail = "") => {
@@ -179,7 +182,7 @@ check("path has at least 7 levels, unique lesson ids", PATH.length >= 7 && new S
   const exMap = new Map(EXERCISES.map((e) => [e.id, e]));
   // scale-studio ids ("scale:D:major:straight:1") resolve on demand, not from the library list
   const exById = { has: (id) => exMap.has(id) || (String(id).startsWith("scale:") && !!exerciseById(id)), get: (id) => exMap.get(id) || (String(id).startsWith("scale:") ? exerciseById(id) : undefined) };
-  const TRAINER_IDS = new Set(["notes", "rhythm", "sight", "swara", "intervals", "keys", "taal"]); // components/Trainers.jsx
+  const TRAINER_IDS = new Set(TRAINERS.map((t) => t.id)); // data/trainers.js (each has a component in components/Trainers.jsx)
   const VISUAL_IDS = new Set(VISUAL_META.map((v) => v.id)); // data/visuals.js (the scenes register against it)
   const TOOL_IDS = new Set(["metronome", "tanpura", "tuning", "fingerboard", "taals", "raags", "glossary"]);
   const linked = new Set();
@@ -197,7 +200,7 @@ check("path has at least 7 levels, unique lesson ids", PATH.length >= 7 && new S
     for (const c of l.ready || []) {
       if (typeof c === "string") { const k = readyKey(l.id, c); if (keys.has(k)) bad.push(`${l.id}: duplicate ready text`); keys.add(k); continue; }
       if (c.ex) { const e = exById.get(c.ex); if (!e) bad.push(`${l.id}: ready ex ${c.ex}`); else if (c.bpm && !e.ladder.includes(c.bpm)) bad.push(`${l.id}: ready bpm ${c.bpm} not a rung of ${c.ex}`); }
-      else if (c.trainer) { if (!TRAINER_IDS.has(c.trainer)) bad.push(`${l.id}: ready trainer ${c.trainer}`); }
+      else if (c.trainer) { if (!TRAINER_IDS.has(c.trainer) || (c.trainer === "scales" && c.set && !SCALE_EAR_LEVELS.some((x) => x.id === c.set))) bad.push(`${l.id}: ready trainer ${c.trainer}`); }
       else if (c.visual) { if (!VISUAL_IDS.has(c.visual)) bad.push(`${l.id}: ready visual ${c.visual}`); }
       else if (c.song) { if (!songIds.has(c.song)) bad.push(`${l.id}: ready song ${c.song}`); }
       else if (c.chapter) { if (!chapterIds.has(c.chapter)) bad.push(`${l.id}: ready chapter ${c.chapter}`); }
@@ -339,6 +342,44 @@ check("path has at least 7 levels, unique lesson ids", PATH.length >= 7 && new S
   const ex = exerciseById("scale:G:major:thirds:2");
   check("scale exercise resolves", ex && ex.sa === "G3" && ex.lines.length > 0 && ex.western.key === "G" && ex.bowings.length >= 2);
   check("invalid scale ids resolve to nothing", exerciseById("scale:H:major:straight:1") == null && exerciseById("scale:D:chromatic:thirds:1") == null);
+}
+
+
+// ---------- scale ear ----------
+{
+  const mod12 = (x) => ((x % 12) + 12) % 12;
+  check("scale ear: every level's scales exist and say what to listen for",
+    SCALE_EAR_LEVELS.every((l) => l.scales.every((id) => SCALES.some((s) => s.id === id) && whatToHear(id).length > 10)) && TRAINERS.some((t) => t.id === "scales"));
+  check("scale ear: going up = the scale + top Sa", EAR_SCALES.every((id) => questionNotes(id, "up").join() === [...SCALES.find((s) => s.id === id).steps, 12].join()));
+  check("scale ear: melodic minor comes down natural", questionNotes("melodic-minor", "updown").join(" ") === "0 2 3 5 7 9 11 12 10 8 7 5 3 2 0");
+  // seeded random so a failure repeats
+  let seed = 7;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  let tunesOk = true, why = "";
+  for (const id of EAR_SCALES) {
+    const sc = SCALES.find((s) => s.id === id);
+    const up = new Set(sc.steps), down = new Set(sc.down || sc.steps);
+    for (let k = 0; k < 60; k++) {
+      const t = questionNotes(id, "tune", rand);
+      const degs = new Set(t.map(mod12));
+      const bad = t.length < 10 || mod12(t[t.length - 1]) !== 0 || t.some((x) => x < -4 || x > 16) || [0, 1, 2, 3, 4, 5, 6].some((d) => !degs.has(sc.steps[d]) && !degs.has((sc.down || sc.steps)[d]))
+        || t.some((x, i) => !(i && x < t[i - 1] ? down : up).has(mod12(x)));
+      if (bad) { tunesOk = false; why = `${id}: ${t.join(" ")}`; break; }
+    }
+  }
+  check("scale ear: tunes use all 7 swaras, stay in range, end on Sa (melodic minor raised going up, natural coming down)", tunesOk, why);
+  const thaats = SCALES.filter((s) => s.group === "thaat");
+  check("scale ear: building each thaat's swaras grades right and names it",
+    thaats.every((s) => { const p = [s.steps[1], s.steps[2], s.steps[3], s.steps[5], s.steps[6]]; return gradeBuild(p, s.id).ok && nameOfBuild(p)?.startsWith(s.name) && pickSteps(p).join() === s.steps.join(); }));
+  check("scale ear: one wrong swara fails just that slot", (() => { const r = gradeBuild([2, 4, 5, 9, 10], "bilawal"); return !r.ok && r.per.join() === "true,true,true,true,false"; })());
+  check("scale ear: melodic minor accepts either top once it came down", gradeBuild([2, 3, 5, 8, 10], "melodic-minor", "updown").ok && !gradeBuild([2, 3, 5, 8, 10], "melodic-minor", "up").ok);
+  check("scale ear: any key keeps Sa between G3 and F♯4", Array.from({ length: 200 }, () => pickSa("any", 62, rand)).every((m) => m >= 55 && m <= 66) && pickSa("mine", 62) === 62);
+  check("scale ear: violin plays back one octave up", violinTargets("kafi", 62).join() === "62,64,65,67,69,71,72,74");
+  const stEar = { done: {}, exLog: {}, settings: { saName: "D4" }, trainers: { scales: { answered: 50, correct: 47, items: { major: { s: 30, w: 0 }, "natural-minor": { s: 10, w: 1 }, "harmonic-minor": { s: 10, w: 2 } } } } };
+  const minors = evalCheck({ id: "x" }, { trainer: "scales", set: "minors", acc: 80, n: 20 }, stEar, []);
+  const minors90 = evalCheck({ id: "x" }, { trainer: "scales", set: "minors", acc: 90, n: 20 }, stEar, []);
+  check("scale ear: a level's ready check counts only that level's scales", minors.met && !minors90.met && /Three minors/.test(minors.text) && /85%/.test(minors.meta), `${minors.text} · ${minors.meta}`);
+  check("scale ear: modes level leads with the Western mode", earLabel("kalyan", SCALE_EAR_LEVELS.find((l) => l.id === "modes")).name === "Lydian");
 }
 
 console.log(failures ? `\n${failures} FAILURES` : "\nALL PASS");

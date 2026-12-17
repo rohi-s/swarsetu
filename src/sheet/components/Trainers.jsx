@@ -19,7 +19,9 @@ import {
   SIGHT_PRESETS, SIGHT_LEVEL_NAMES,
 } from "../lib/readingGen.js";
 import { useWidth } from "./SongStaff.jsx";
-import { AnswerWith, ListenBar, ViolinAnswer, useListener, useListenSource, usePref, noteNamer } from "./Listen.jsx";
+import { AnswerWith, ANSWER_MODES, ListenBar, ViolinAnswer, useListener, useListenSource, usePref, noteNamer } from "./Listen.jsx";
+import { scaleById } from "../lib/scales.js";
+import { SCALE_EAR_LEVELS, earLevel, EAR_FORMS, earLabel, whatToHear, questionNotes, violinTargets, BUILD_SLOTS, SHUDDH_PICK, pickSteps, gradeBuild, nameOfBuild, pickSa, saLabel } from "../lib/scaleEar.js";
 import "../styles/trainers.css";
 import "../styles/session.css";
 import { TRAINERS, NOTE_SETS } from "../data/trainers.js";
@@ -1521,6 +1523,284 @@ export function SwaraEar({ focus = false }) {
 }
 
 // =====================================================================
+// Scale ear — hear a scale (up, up and down, or a tune made of it) and name
+// it, build it swara by swara, or play it back. Pure logic: lib/scaleEar.js.
+// =====================================================================
+const SC_GAP = 0.42; // seconds between notes
+const SC_MODES = [["names", "Names"], ["build", "Swaras"], ANSWER_MODES[2]];
+const modOct = (m) => ((m % 12) + 12) % 12;
+
+function SwaraRow({ steps, up = true }) {
+  const list = up ? [...steps, 12] : steps;
+  return <span className="se-row">{list.map((x, i) => <span key={i}><Swara idx={modOct(x)} small />{x >= 12 && <sup>'</sup>}</span>)}</span>;
+}
+
+export function ScaleEar({ focus = false }) {
+  const s = useStore();
+  const snd = useSound();
+  const statsRef = useRef({});
+  statsRef.current = s.trainers?.scales || {};
+  const [lv, setLv] = usePref("scales.level", "majmin");
+  const [form, setForm] = usePref("scales.form", "up");
+  const [keyMode, setKeyMode] = usePref("scales.key", "mine");
+  const [answerWith, setAnswerWith] = usePref("ans.scales", "names");
+  const [bg, setBg] = usePref("ear.bg", "sa");
+  const [source, setSource] = useListenSource();
+  const violin = answerWith === "violin";
+  const L = useListener(source, violin);
+  const [q, setQ] = useState(null); // { id, scale, sa, notes, form }
+  const [fb, setFb] = useState(null); // { ok, picked?, build?, violin? }
+  const [pick, setPick] = useState(SHUDDH_PICK);
+  const [revealed, setRevealed] = useState(false);
+  const [openAt, setOpenAt] = useState(0);
+  const [, setDrone] = useState(false);
+  const sess = useSession({ focus });
+  const score = sess.score;
+  const tan = useRef(null);
+  const timers = useRef([]);
+  const level = earLevel(lv);
+  const mySa = nameToMidi(s.settings.saName);
+  const droneVol = violin ? 0.05 : 0.1;
+  const clear = () => { timers.current.forEach(clearTimeout); timers.current = []; };
+
+  const stopDrone = () => { tan.current?.stop(); tan.current = null; setDrone(false); };
+  const startDrone = (mode, sa) => {
+    if (mode === "off") return;
+    if (tan.current?.kind === mode) { if (tan.current.sa !== sa) { tan.current.setSa(midiToHz(sa)); tan.current.sa = sa; } return; }
+    tan.current?.stop();
+    const c = getCtx();
+    const t = mode === "tanpura" ? new Tanpura(c, c.destination, midiToHz(sa)) : new SteadySa(c, c.destination, midiToHz(sa));
+    t.kind = mode;
+    t.sa = sa;
+    if (mode === "tanpura") t.first = "P";
+    t.setVolume(droneVol);
+    t.start();
+    tan.current = t;
+    setDrone(true);
+  };
+  const pickBg = (m) => { setBg(m); if (m === "off") stopDrone(); else { tan.current?.stop(); tan.current = null; startDrone(m, q?.sa ?? mySa); } };
+  useEffect(() => () => { tan.current?.stop(); clear(); }, []);
+  useEffect(() => { tan.current?.setVolume(droneVol); }, [droneVol]);
+
+  /** Sound semitone offsets above `sa`; returns when the last note ends (performance.now ms). */
+  const playScale = (notes, sa, delay = 0.15) => {
+    const c = getCtx();
+    const g = snd.fresh();
+    const t0 = c.currentTime + delay;
+    notes.forEach((x, k) => g.voice(midiToHz(sa + x), t0 + k * SC_GAP, k === notes.length - 1 ? 0.95 : SC_GAP * 0.95, 0.22));
+    const lat = (c.outputLatency || 0) + (c.baseLatency || 0);
+    return performance.now() + (delay + (notes.length - 1) * SC_GAP + 0.95 + lat) * 1000;
+  };
+  const cue = () => { if (!q) return; const end = playScale(q.notes, q.sa); if (violin && !fb) setOpenAt(end + 350); };
+  /** Yours first, then the real one — both the same way (up, or up and down). */
+  const compareWith = (yourSteps) => {
+    if (!q) return;
+    clear();
+    const way = q.form === "up" ? "up" : "updown";
+    const real = questionNotes(q.scale, way);
+    const yours = way === "up" ? [...yourSteps, 12] : [...yourSteps, 12, ...[...yourSteps].reverse()];
+    const end = playScale(yours, q.sa, 0.3);
+    timers.current.push(setTimeout(() => playScale(real, q.sa, 0.05), Math.max(0, end - performance.now()) + 600));
+  };
+
+  const newQ = (avoid) => {
+    clear();
+    if (!sess.on) sess.start();
+    const items = level.scales.map((id) => ({ id }));
+    const scale = pickWeighted(items, (x) => errWeight(statsRef.current.items?.[x.id]), level.scales.length > 3 ? avoid : null).id;
+    const sa = pickSa(keyMode, mySa);
+    const notes = questionNotes(scale, form);
+    setQ({ id: Math.random(), scale, sa, notes, form });
+    setFb(null);
+    setPick(SHUDDH_PICK);
+    setRevealed(false);
+    setOpenAt(performance.now() + 600000); // set for real once the question sounds
+    const same = tan.current && tan.current.sa === sa;
+    startDrone(bg, sa);
+    const wait = bg === "off" ? 400 : same ? 250 : 1000; // a new drone (or a new Sa) settles first
+    timers.current.push(setTimeout(() => { const end = playScale(notes, sa); setOpenAt(end + 350); }, wait));
+  };
+
+  const settle = (ok, e, extra) => {
+    const streak = sess.record({ ok, e, item: q.scale, label: earLabel(q.scale, level).name });
+    logAnswer("scales", q.scale, ok, streak);
+    setFb({ ok, ...extra });
+    if (ok && streak % 10 === 0) confettiFrom(e);
+    if (ok) timers.current.push(setTimeout(() => newQ(q.scale), violin ? 2600 : 2200));
+  };
+  const answerName = (id, e) => {
+    if (!q || fb) return;
+    const ok = id === q.scale;
+    settle(ok, e, { picked: id });
+    if (!ok) compareWith(scaleById(id).steps);
+  };
+  const toggle = (i) => {
+    if (!q || fb) return;
+    const v = pick[i] === BUILD_SLOTS[i].opts[0] ? BUILD_SLOTS[i].opts[1] : BUILD_SLOTS[i].opts[0];
+    setPick((p) => p.map((x, k) => (k === i ? v : x)));
+    clear();
+    const g = snd.fresh();
+    g.voice(midiToHz(q.sa + v), getCtx().currentTime + 0.02, 0.6, 0.22);
+  };
+  const checkBuild = (e) => {
+    if (!q || fb) return;
+    const r = gradeBuild(pick, q.scale, q.form);
+    settle(r.ok, e, { build: r });
+    if (!r.ok) compareWith(pickSteps(pick));
+  };
+  const onViolin = (r) => {
+    if (!q || fb) return;
+    settle(r.ok, null, { violin: r });
+    if (!r.ok && !r.self && r.played?.length) {
+      clear();
+      const c = getCtx();
+      const g = snd.fresh();
+      r.played.forEach((m, k) => g.voice(midiToHz(Math.round(m)), c.currentTime + 0.4 + k * SC_GAP, SC_GAP * 0.95, 0.2));
+      const end = performance.now() + (0.4 + r.played.length * SC_GAP + 0.3) * 1000;
+      timers.current.push(setTimeout(() => playScale(questionNotes(q.scale, "up"), q.sa, 0.05), Math.max(0, end - performance.now()) + 500));
+    }
+  };
+  const finish = () => { clear(); stopDrone(); setQ(null); setFb(null); sess.finish(); };
+  const reset = () => { clear(); setQ(null); setFb(null); };
+
+  const sc = q ? scaleById(q.scale) : null;
+  const show = !!fb || revealed;
+  const lab = q ? earLabel(q.scale, level) : null;
+  const buildName = answerWith === "build" ? nameOfBuild(pick) : null;
+  const status = !q ? "" : fb ? (fb.ok ? "✓ Right!" : fb.violin?.self ? "Logged — keep going." : fb.violin ? "✗ Listen: what you played, then the real scale." : "✗ Listen: yours, then the real one.")
+    : answerWith === "build" ? "Set each swara to what you heard (tap one to hear it), then Check."
+    : violin ? (q.form === "tune" ? "Play the scale this tune uses — Sa up to Sa." : "Play it back going up — Sa to Sa.")
+    : "Which scale? Tap the orb to hear it again.";
+  const sum = sess.summary;
+  const grid = level.scales.length <= 2 ? "two" : level.scales.length === 4 ? "two" : "three";
+
+  return (
+    <div className="stack">
+      <SettingsRow title="Scale ear" parts={[level.name, EAR_FORMS.find((f) => f[0] === form)?.[1], answerWith === "build" ? "Swaras" : MODE_NAMES[answerWith], keyMode === "any" ? "any key" : `Sa ${pretty(s.settings.saName.replace(/\d/, ""))}`]}
+        mic={violin ? micState(L, source) : null}>
+        <SetBlock label="Scales"><Chips value={lv} onChange={(v) => { setLv(v); reset(); }} options={SCALE_EAR_LEVELS.map((l) => [l.id, l.name])} /></SetBlock>
+        <SetBlock label="How it plays"><Seg value={form} onChange={(v) => { setForm(v); reset(); }} options={EAR_FORMS} /></SetBlock>
+        <SetBlock label="Key">
+          <Seg value={keyMode} onChange={(v) => { setKeyMode(v); reset(); }} options={[["mine", `My Sa (${pretty(s.settings.saName.replace(/\d/, ""))})`], ["any", "Any key"]]} />
+          <div className="small muted">Any key: Sa moves every question (the drone follows), so you hear the scale's shape, not one set of notes.</div>
+        </SetBlock>
+        <AnswerWith value={answerWith} modes={SC_MODES} onChange={(v) => { setAnswerWith(v); reset(); }}
+          hints={{ names: "Tap the scale you heard.", build: "No violin needed — set each swara (Re Ga Ma Dha Ni) to komal, shuddh or tivra, as you heard it.", violin: "Play the scale back on your violin, going up, any octave — the mic checks each swara. No mic? Play, reveal, mark yourself." }} />
+        {violin && <ListenBar source={source} setSource={setSource} L={L} />}
+      </SettingsRow>
+      {violin && micSetup(L, source) && <div className="card flat"><ListenBar source={source} setSource={setSource} L={L} /></div>}
+
+      {focus && sess.on && (
+        <SessionBar progress={score.total / ROUND} done={score.total >= ROUND} streak={score.streak} onClose={finish}
+          label={score.total ? `${score.right}/${score.total}` : "Listen…"} />
+      )}
+
+      {sum ? (
+        <SessionSummary sum={sum}>
+          <button className="btn primary" data-autofocus onClick={() => newQ()}>Go again</button>
+          <button className="btn" onClick={sess.closeSummary}>Done</button>
+        </SessionSummary>
+      ) : (
+        <div className="card stack tr-live" style={{ textAlign: "center" }}>
+          <ScoreLine score={score} />
+          <div className="row wrap tr-tools">
+            <button className="btn small" onClick={() => { const c = getCtx(); snd.fresh().voice(midiToHz(q?.sa ?? mySa), c.currentTime + 0.05, 0.9, 0.22); }}>Hear Sa</button>
+            <span className="ear-bg" title="A sound under the questions that keeps Sa in your ear">
+              <Seg value={bg} onChange={pickBg} options={[["off", "No drone"], ["sa", "Steady Sa"], ["tanpura", "Tanpura"]]} />
+            </span>
+          </div>
+          {!q ? (
+            <>
+              <button className="btn primary block" onClick={() => newQ()}><Icon name="play" size={16} /> Start — {level.name.toLowerCase()}</button>
+              <div className="se-legend stack-sm">
+                {level.scales.map((id) => {
+                  const l = earLabel(id, level);
+                  return <div key={id} className="se-leg small"><b>{l.name}</b> <span className="muted">— {whatToHear(id)}</span></div>;
+                })}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="ear-orb-wrap">
+                <button key={q.id} className={`ear-orb ${fb ? (fb.ok ? "ok" : "bad") : ""}`} onClick={cue} aria-label="play again"><Icon name="volume" size={30} /></button>
+              </div>
+              <div className="small muted" aria-live="polite">{status}{keyMode === "any" && <> · Sa = {saLabel(q.sa)}</>}</div>
+
+              {answerWith === "names" && (
+                <div className={`ans-grid ${grid}`}>
+                  {level.scales.map((id) => {
+                    const l = earLabel(id, level);
+                    const cls = fb ? (id === q.scale ? "right" : fb.picked === id ? "wrong" : "dim") : "";
+                    return (
+                      <button key={id} className={`ans-btn tall ${cls}`} onClick={(e) => answerName(id, e)}>
+                        <span style={{ fontWeight: 900 }}>{l.name}</span>
+                        <span className="ans-sub">{l.sub}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {answerWith === "build" && (
+                <div className="stack-sm">
+                  <div className="se-build" role="group" aria-label="Build the scale">
+                    <span className="se-fixed"><Swara idx={0} /></span>
+                    {BUILD_SLOTS.map((sl, i) => {
+                      const r = fb?.build;
+                      const cls = r ? (r.per[i] ? "right" : "wrong") : pick[i] !== SHUDDH_PICK[i] ? "alt" : "";
+                      return (
+                        <React.Fragment key={sl.name}>
+                          {i === 3 && <span className="se-fixed"><Swara idx={7} /></span>}
+                          <button className={`se-slot ${cls}`} onClick={() => toggle(i)} disabled={!!fb}
+                            aria-label={`${SWARA_LONG[pick[i]]} — tap for ${SWARA_LONG[sl.opts[0] === pick[i] ? sl.opts[1] : sl.opts[0]]}`}>
+                            <Swara idx={pick[i]} />
+                            <span className="ans-sub">{pick[i] === SHUDDH_PICK[i] ? "shuddh" : i === 2 ? "tivra" : "komal"}</span>
+                            {r && !r.per[i] && <span className="se-want"><Swara idx={r.want[i][0]} small /></span>}
+                          </button>
+                        </React.Fragment>
+                      );
+                    })}
+                    <span className="se-fixed"><Swara idx={0} /><sup>'</sup></span>
+                  </div>
+                  <div className="small muted">{buildName ? <>That's <b>{buildName}</b>.</> : "Not one of the scales here — keep listening."}</div>
+                  {!fb && (
+                    <div className="row" style={{ justifyContent: "center", gap: 8 }}>
+                      <button className="btn" onClick={() => { clear(); playScale([...pickSteps(pick), 12], q.sa, 0.05); }}><Icon name="play" size={14} /> Play mine</button>
+                      <button className="btn primary" onClick={checkBuild}>Check</button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {violin && (
+                <ViolinAnswer key={q.id} L={L} source={source} targets={violinTargets(q.scale, q.sa)} octave="any" openAt={openAt}
+                  name={(m) => SWARA_LONG[modOct(Math.round(m) - q.sa)]} silenceMs={2200}
+                  onResult={onViolin} onReveal={() => { setRevealed(true); clear(); playScale(questionNotes(q.scale, "up"), q.sa, 0.05); }}
+                  prompt="Play the scale going up — Sa to Sa" />
+              )}
+
+              {show && (
+                <div className="se-reveal stack-sm">
+                  <div><b>{lab.name}</b>{level.modes ? <span className="muted"> · {sc.name} thaat</span> : sc.aka && sc.group === "thaat" ? <span className="muted"> · {sc.aka}</span> : null}</div>
+                  <div><SwaraRow steps={sc.steps} />{sc.down && <> ↑ &nbsp; <SwaraRow steps={[12, ...[...sc.down].reverse()]} up={false} /> ↓</>}</div>
+                  <div className="small">{whatToHear(q.scale)}</div>
+                  {fb && !fb.ok && (fb.picked || fb.build) && (
+                    <button className="btn small" onClick={() => compareWith(fb.picked ? scaleById(fb.picked).steps : pickSteps(pick))}>
+                      <Icon name="play" size={13} /> Compare again: yours, then {lab.name}
+                    </button>
+                  )}
+                </div>
+              )}
+              {(fb && !fb.ok) || (fb?.violin?.self) || (revealed && !fb) ? <button className="btn primary block tr-next" onClick={() => newQ()}>Next <Icon name="right" size={16} /></button> : null}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// =====================================================================
 // Interval trainer
 // =====================================================================
 export const INTERVALS = [
@@ -1963,7 +2243,7 @@ export function TaalNamer({ focus = false }) {
 // =====================================================================
 const COMPONENTS = {
   notes: NoteReader, rhythm: RhythmTapper, sight: SightReader, swara: SwaraEar,
-  intervals: IntervalTrainer, keys: KeyTrainer, taal: TaalNamer,
+  scales: ScaleEar, intervals: IntervalTrainer, keys: KeyTrainer, taal: TaalNamer,
 };
 
 export function TrainerPage({ id }) {

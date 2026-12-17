@@ -597,6 +597,7 @@ const BASE_PATH = [
           "Coming down melodic minor with the raised notes: on the way down, Dha and Ni are komal again.",
           "Sliding the whole hand for the wide gap in harmonic minor — keep the hand still and let the 2nd finger reach.",
         ],
+        trainers: ["scales"],
         exercises: ["scale:A:natural-minor:straight:1", "scale:A:harmonic-minor:straight:1", "scale:A:melodic-minor:straight:1", "scale:E:natural-minor:straight:1", "scale:D:natural-minor:straight:1", "scale:D:harmonic-minor:straight:1"],
         videos: [yt("violin A minor scale natural harmonic melodic first position")],
         ready: [
@@ -606,6 +607,7 @@ const BASE_PATH = [
           { ex: "scale:A:melodic-minor:straight:1", bpm: 60 },
           { ex: "scale:E:natural-minor:straight:1", bpm: 72 },
           { ex: "scale:D:natural-minor:straight:1", bpm: 72 },
+          { trainer: "scales", set: "minors", acc: 80, n: 20 },
           "When someone plays just the top four notes, I can hear which minor it is.",
         ],
       },

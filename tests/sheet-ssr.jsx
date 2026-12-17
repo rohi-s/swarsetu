@@ -89,6 +89,8 @@ export async function run() {
       [`train/intervals (${m})`, withPrefs({ "violin-sheet.pref.ans.intervals": m }, <TrainerPage id="intervals" />)],
       [`train/notes (${m})`, withPrefs({ "violin-sheet.pref.ans.notes": m }, <TrainerPage id="notes" />)],
     ]),
+    ...["build", "violin"].map((m) => [`train/scales (${m})`, withPrefs({ "violin-sheet.pref.ans.scales": m }, <TrainerPage id="scales" />)]),
+    ["train/scales (modes, any key)", withPrefs({ "violin-sheet.pref.scales.level": "modes", "violin-sheet.pref.scales.key": "any" }, <TrainerPage id="scales" />)],
     ["song-new (western)", withPrefs({ "violin-sheet.pref.noteEntry": "western" }, <SongEditorPage />)],
     ["train/sight (mic)", withPrefs({ "violin-sheet.pref.sight.mic": "true" }, <TrainerPage id="sight" />)],
   ];

@@ -117,7 +117,7 @@ function thaatLesson(spec) {
   const sh = thaatShapes(spec);
   const [exD, exG, exThirds] = thaatExercises(spec);
   return {
-    id: thaatLessonId(spec), title: `${name} thaat`, mins: 15, tools: ["raags", "fingerboard"], trainers: ["swara"],
+    id: thaatLessonId(spec), title: `${name} thaat`, mins: 15, tools: ["raags", "fingerboard"], trainers: ["scales", "swara"],
     ...(spec.thaat === "bilawal" ? { read: ["rm-modes"] } : {}),
     goal: `Play ${name} thaat — ${thaatSwaras(spec)} — from Sa = D and Sa = G, and know what makes it ${name}.`,
     steps: [

@@ -552,6 +552,7 @@ export default {
       null,
       null,
       null,
+      null,
       "Koi sirf upar ke chaar note bajaaye, to main sun ke bata sakta hoon kaunsa minor hai.",
     ],
   },

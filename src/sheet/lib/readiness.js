@@ -6,7 +6,7 @@ import { readyKey, lessonSongs } from "../data/lessons.js";
 import { exerciseById } from "../data/exercises.js";
 import { allBuiltInSongs } from "../data/songs.js";
 import { COURSE } from "../data/course.js";
-import { TRAINERS, NOTE_SETS } from "../data/trainers.js";
+import { TRAINERS, NOTE_SETS, SCALE_EAR_LEVELS } from "../data/trainers.js";
 import { visualMetaById } from "../data/visuals.js";
 import { openRecorder } from "./recordCtx.js";
 import { lessonExtras, isExtraCheck } from "../data/extras.js";
@@ -68,9 +68,12 @@ export function evalCheck(l, c, s, recs, lang = "en") {
     const n = c.n || 20;
     let answered = st.answered || 0;
     let correct = st.correct || 0;
-    if (c.set) { // note reader: only answers for notes in that set
-      const set = NOTE_SETS.find((x) => x.id === c.set);
-      const ids = set?.notes ? new Set(set.notes) : null;
+    let setName = "";
+    if (c.set) { // note reader: only answers for notes in that set · scale ear: only scales in that level
+      const lvl = t.id === "scales" ? SCALE_EAR_LEVELS.find((x) => x.id === c.set) : null;
+      const set = lvl ? null : NOTE_SETS.find((x) => x.id === c.set);
+      setName = lvl ? ` (${lvl.name})` : "";
+      const ids = lvl ? new Set(lvl.scales) : set?.notes ? new Set(set.notes) : null;
       const inSet = (k) => (ids ? ids.has(k) : k.includes(":") && (!set?.keys || set.keys.includes(k.split(":")[0])));
       answered = 0;
       correct = 0;
@@ -78,7 +81,7 @@ export function evalCheck(l, c, s, recs, lang = "en") {
     }
     const acc = pct(correct, answered);
     return {
-      ...base, text: c.text || (H ? `${t.title} — ${n}+ jawab, ${c.acc}% ya zyada sahi` : `${t.title} — ${c.acc}% or better over ${n}+ answers`), met: answered >= n && acc >= c.acc,
+      ...base, text: c.text || (H ? `${t.title}${setName} — ${n}+ jawab, ${c.acc}% ya zyada sahi` : `${t.title}${setName} — ${c.acc}% or better over ${n}+ answers`), met: answered >= n && acc >= c.acc,
       meta: answered ? (H ? `${answered} jawab, ${acc}% sahi` : `${acc}% of ${answered} answered`) : H ? "abhi try nahi kiya" : "not tried yet", progress: Math.min(answered / n, acc / c.acc),
     };
   }
